@@ -1,0 +1,16 @@
+# Models and weights
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+models/
+tts_models/
+# python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.env
+# big recordings 
+recordings/
+output/
