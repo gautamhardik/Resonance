@@ -84,4 +84,13 @@ Repeat from Part 2, step 1.
 ---
 
 ## If your PR shows the wrong base branch
+## Pull Request Checklist
+
+Before submitting a pull request, make sure:
+
+- [ ] My changes are saved and committed.
+- [ ] I have pushed my working branch to my fork.
+- [ ] I have selected the correct base repository.
+- [ ] My first PR targets main.
+- [ ] All future PRs target my personal branch.
 On the PR page, click **Edit** next to the title, change the base branch to `<your-username>`, and save.
