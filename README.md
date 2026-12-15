@@ -2,7 +2,7 @@
 
 ## Goal
 
-Build an end-to-end **Voice Cloning & Speech Synthesis Studio** combining Digital Signal Processing (DSP) and open-source generative AI: given a 5–10 second consented voice sample and custom text, synthesize natural speech that preserves the speaker's vocal characteristics, compare waveforms and Mel-spectrograms side by side, and include responsible-AI safeguards. Everything below describes the **planned** scope and structure before implementation starts on my personal branch.
+Build an end-to-end **Voice Cloning & Speech Synthesis Studio** combining Digital Signal Processing (DSP) and open-source generative AI: given a 5–10 second consented voice sample and custom text, synthesize natural speech that preserves the speaker's vocal characteristics, compare waveforms and Mel-spectrograms side by side, and include responsible-AI safeguards. Everything below describes the project scope and weekly progress on my personal branch.
 
 ## Planned Roadmap
 
@@ -23,3 +23,15 @@ Build an end-to-end **Voice Cloning & Speech Synthesis Studio** combining Digita
 - [Librosa Tutorials](https://librosa.org/doc/latest/auto_tutorials/)
 - 3Blue1Brown — *But What Is the Fourier Transform?*
 - [MyShell OpenVoice](https://github.com/myshell-ai/OpenVoice) · [Coqui XTTS Documentation](https://coqui-tts.readthedocs.io/en/latest/models/xtts.html) · [Gradio Quickstart](https://gradio.app/guides/quickstart)
+
+## Setup & Week 1 Demo
+
+Create a virtual environment, install the dependencies, and run the sine wave + FFT script:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+
+python src/sine_fft_demo.py --freq 440 --out outputs/sine_fft_440.png
+```
