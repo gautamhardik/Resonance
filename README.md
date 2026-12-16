@@ -13,7 +13,7 @@ Build an end-to-end **Voice Cloning & Speech Synthesis Studio** combining Digita
 
 ## Planned Deliverables
 
-- [ ] Audio analyzer script (waveform + Mel-spectrogram plots)
+- [x] Audio analyzer script (waveform + Mel-spectrogram plots)
 - [ ] Interactive voice-cloning Gradio/Streamlit web studio
 - [ ] GitHub repo + 2-minute demo video (with sample outputs)
 
@@ -33,5 +33,16 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
+# 1. Pure sine wave + FFT demo
 python src/sine_fft_demo.py --freq 440 --out outputs/sine_fft_440.png
+
+# 2. Generate a synthetic WAV sample and plot waveform + Mel-spectrogram
+python src/audio_analyzer.py --generate-sample outputs/sample.wav --out outputs/sample_analysis.png
+
+# 3. Analyze any local .wav recording
+python src/audio_analyzer.py path/to/clip.wav --out outputs/analysis.png
+
+# 4. Compare two local .wav recordings side by side
+python src/audio_analyzer.py --compare data/private/voice_a.wav data/private/voice_b.wav \
+  --label-a "Speaker A" --label-b "Speaker B" --out outputs/comparison.png
 ```
