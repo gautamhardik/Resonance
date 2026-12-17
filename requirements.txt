@@ -1,0 +1,8 @@
+coqui-tts
+transformers>=4.57,<5
+huggingface-hub<1.0
+gradio>=5,<6
+noisereduce
+librosa
+soundfile
+matplotlib

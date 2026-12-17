@@ -1,0 +1,6 @@
+*.wav
+*.mp3
+*.m4a
+*.png
+.venv/
+__pycache__/
