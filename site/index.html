@@ -55,11 +55,11 @@
   <h1>Voice Cloning &amp; Speech Synthesis Studio</h1>
   <p class="lede">Give it a few seconds of someone's voice and any text, and it speaks the text in that voice. This project compares two open-source zero-shot cloning models, measures how close the clones get, and marks every clone with an inaudible watermark.</p>
   <p class="meta">Hardik Gautam · Tinkering Lab Winter Projects 2026 · <a href="https://github.com/gautamhardik/Voice-Cloning_TL/tree/gautamhardik">Code on GitHub</a></p>
-  <div class="stats">
-    <div class="stat"><b>0.586</b><span>XTTS-v2 speaker similarity (real same speaker: 0.679, different speaker: 0.092)</span></div>
-    <div class="stat"><b>84%</b><span>of the gap from "different person" to "same person" closed by XTTS-v2 (OpenVoice V2: 38%)</span></div>
-    <div class="stat"><b>100%</b><span>of watermarked clones detected, 0% false alarms, also after resampling and added noise</span></div>
-  </div>
+  <!--GEN:stats--><div class="stats">
+    <div class="stat"><b>0.443</b><span>XTTS-v2 similarity to the speaker's real recordings it never saw (same speaker: 0.684, different speaker: 0.089)</span></div>
+    <div class="stat"><b>59%</b><span>of the gap from "different person" to "same person" closed by XTTS-v2 (OpenVoice V2: 23%)</span></div>
+    <div class="stat"><b>0 / 4528</b><span>real CMU recordings wrongly flagged as watermarked; 120 / 120 watermarked clones detected</span></div>
+  </div><!--/GEN:stats-->
 </header>
 
 <h2>Listen</h2>
@@ -91,26 +91,28 @@
     <div class="row"><label><i style="background:var(--ov)"></i>OpenVoice V2 clone</label><audio controls preload="none" src="assets/audio/rms_openvoice.wav"></audio></div>
   </div>
 </div>
-<p class="note">All clones on this page carry the AudioSeal watermark described below.</p>
+<p class="note">All clones on this page carry the AudioSeal watermark described below. The XTTS-v2 clones are outputs of a model under the <a href="https://coqui.ai/cpml">Coqui Public Model License</a>: non-commercial use only, and these terms apply to anyone who gets a copy.</p>
 
 <h2>Results</h2>
-<p>4 speakers × 10 held-out sentences × 3 reference lengths per model. <b>Speaker similarity</b> is the cosine between ECAPA speaker embeddings (1 = identical voice). <b>Word error rate</b> compares a Whisper transcript with the text.</p>
-<figure><img src="assets/model_comparison.png" alt="Speaker similarity and word error rate by reference length for XTTS-v2 and OpenVoice V2"><figcaption>Left: similarity to the reference voice, with real same-speaker and different-speaker levels. Right: word error rate.</figcaption></figure>
+<!--GEN:results_intro--><p>4 speakers × 30 held-out sentences × 3 reference lengths per model. <b>Speaker similarity</b> is the cosine between ECAPA speaker embeddings of the clone and of the speaker's real recordings of <i>other</i> sentences, which the model never heard. <b>Gap closed</b> places it between a different speaker (0%) and the speaker's own recordings (100%). <b>Word error rate</b> compares a Whisper transcript with the text (pooled over all words).</p>
+<figure><img src="assets/model_comparison.png" alt="Held-out speaker similarity with 95% confidence intervals, and word error rate, by reference length"><figcaption>Left: similarity to held-out real recordings, with 95% bootstrap confidence intervals and the same-speaker and different-speaker levels. Right: word error rate.</figcaption></figure>
 <table>
-  <thead><tr><th>System</th><th>Reference</th><th class="n">Similarity to reference</th><th class="n">Word error rate</th></tr></thead>
+  <thead><tr><th>System</th><th>Reference</th><th class="n">Held-out similarity (95% CI)</th><th class="n">Gap closed</th><th class="n">Word error rate</th></tr></thead>
   <tbody>
-    <tr><td>Real recording, same speaker</td><td>10 s</td><td class="n">0.679</td><td class="n">3.8%</td></tr>
-    <tr><td>Real recording, different speaker</td><td>—</td><td class="n">0.092</td><td class="n">—</td></tr>
-    <tr class="best"><td>XTTS-v2</td><td>10 s</td><td class="n">0.586</td><td class="n">6.3%</td></tr>
-    <tr><td>XTTS-v2</td><td>6 s</td><td class="n">0.583</td><td class="n">6.2%</td></tr>
-    <tr><td>XTTS-v2</td><td>3 s</td><td class="n">0.562</td><td class="n">7.9%</td></tr>
-    <tr><td>OpenVoice V2</td><td>10 s</td><td class="n">0.316</td><td class="n">8.0%</td></tr>
-    <tr><td>OpenVoice V2</td><td>3 s</td><td class="n">0.295</td><td class="n">7.6%</td></tr>
-    <tr><td>MeloTTS base voice (no cloning)</td><td>—</td><td class="n">0.080</td><td class="n">3.1%</td></tr>
+    <tr><td>Real recording, same speaker</td><td>—</td><td class="n">0.684</td><td class="n">100%</td><td class="n">1.3%</td></tr>
+    <tr><td>Real recording, different speaker</td><td>—</td><td class="n">0.089</td><td class="n">0%</td><td class="n">—</td></tr>
+    <tr class="best"><td>XTTS-v2</td><td>10 s</td><td class="n">0.443 <small>(0.427–0.457)</small></td><td class="n">59%</td><td class="n">2.8%</td></tr>
+    <tr><td>XTTS-v2</td><td>6 s</td><td class="n">0.442 <small>(0.429–0.455)</small></td><td class="n">59%</td><td class="n">2.3%</td></tr>
+    <tr><td>XTTS-v2</td><td>3 s</td><td class="n">0.408 <small>(0.391–0.424)</small></td><td class="n">54%</td><td class="n">2.4%</td></tr>
+    <tr><td>OpenVoice V2</td><td>10 s</td><td class="n">0.225 <small>(0.209–0.241)</small></td><td class="n">23%</td><td class="n">4.5%</td></tr>
+    <tr><td>OpenVoice V2</td><td>6 s</td><td class="n">0.220 <small>(0.204–0.236)</small></td><td class="n">22%</td><td class="n">4.8%</td></tr>
+    <tr><td>OpenVoice V2</td><td>3 s</td><td class="n">0.221 <small>(0.204–0.236)</small></td><td class="n">22%</td><td class="n">4.5%</td></tr>
+    <tr><td>MeloTTS base voice (no cloning)</td><td>—</td><td class="n">0.067 <small>(0.056–0.077)</small></td><td class="n">-4%</td><td class="n">3.2%</td></tr>
   </tbody>
 </table>
-<p><b>What this shows.</b> XTTS-v2 gets much closer to the target voice. OpenVoice V2 does move its base voice towards the speaker (0.08 → 0.32), but it only changes timbre: rhythm and timing stay those of its base voice. Longer references help XTTS-v2 a little from 3 to 6 seconds and barely after that. Many word errors are names such as "Whittemore", so they come partly from the transcriber.</p>
-<p class="note">Limits: 40 sentences per setting is a small test, so small differences are within noise. XTTS-v2 output varies from run to run, so single clips can score well above or below these averages.</p>
+<p><b>What this shows.</b> XTTS-v2 gets much closer to the target voice than OpenVoice V2, and their confidence intervals do not overlap. OpenVoice V2 does move its base voice towards the speaker, but it only changes timbre: rhythm and timing stay those of its base voice. For XTTS-v2, paired over the same sentences: from 3 to 6 seconds of reference: +0.034 (95% CI +0.023 to +0.045), a measurable gain; from 6 to 10 seconds of reference: +0.000 (95% CI -0.009 to +0.011), no measurable difference. Word error rates are low for every system; some of the errors are names such as "Whittemore", which the transcriber itself gets wrong.</p>
+<!--/GEN:results_intro-->
+<!--GEN:limits--><p class="note">Limits: 30 sentences per speaker, 4 speakers, all US English studio speech, one sampling seed per clip. XTTS-v2 output varies from run to run, so single clips can score well above or below these averages. OpenVoice V2 is shown with the best of 8 settings tried (embedding method × tau).</p><!--/GEN:limits-->
 
 <h2>How it works</h2>
 <ol class="steps">
@@ -123,22 +125,27 @@
 <figure><img src="assets/compare_speakers.png" alt="Mel-spectrograms with pitch for the four speakers"><figcaption>Week 1: the four speakers saying the same sentence, pitch in white.</figcaption></figure>
 
 <h2>Watermark</h2>
-<table>
-  <thead><tr><th>Test (40 XTTS-v2 clones)</th><th class="n">Detected</th><th class="n">ID read correctly</th><th class="n">False alarms on unmarked audio</th></tr></thead>
+<!--GEN:watermark--><table>
+  <thead><tr><th>Edit (120 XTTS-v2 clones)</th><th class="n">Detected</th><th class="n">ID read correctly</th><th class="n">False alarms on unmarked copy</th></tr></thead>
   <tbody>
-    <tr><td>Unchanged</td><td class="n">100%</td><td class="n">100%</td><td class="n">0%</td></tr>
-    <tr><td>Resampled to 16 kHz</td><td class="n">100%</td><td class="n">100%</td><td class="n">0%</td></tr>
-    <tr><td>Noise added (30 dB SNR)</td><td class="n">100%</td><td class="n">87.5%</td><td class="n">0%</td></tr>
-    <tr><td>6 dB quieter</td><td class="n">100%</td><td class="n">100%</td><td class="n">0%</td></tr>
+    <tr><td>unchanged</td><td class="n">120 / 120</td><td class="n">120 / 120</td><td class="n">0 / 120</td></tr>
+    <tr><td>resample 16k</td><td class="n">120 / 120</td><td class="n">120 / 120</td><td class="n">0 / 120</td></tr>
+    <tr><td>mp3</td><td class="n">120 / 120</td><td class="n">120 / 120</td><td class="n">0 / 120</td></tr>
+    <tr><td>opus</td><td class="n">120 / 120</td><td class="n">120 / 120</td><td class="n">0 / 120</td></tr>
+    <tr><td>noise 30dB</td><td class="n">119 / 120</td><td class="n">106 / 120</td><td class="n">0 / 120</td></tr>
+    <tr><td>noise 20dB</td><td class="n">30 / 120</td><td class="n">10 / 120</td><td class="n">0 / 120</td></tr>
+    <tr><td>crop 1.5s</td><td class="n">47 / 120</td><td class="n">7 / 120</td><td class="n">0 / 120</td></tr>
+    <tr><td>speed 1.1x</td><td class="n">6 / 120</td><td class="n">3 / 120</td><td class="n">0 / 120</td></tr>
   </tbody>
 </table>
-<p>The watermark sits about 32 dB below the speech and leaves speaker similarity unchanged (0.586 → 0.589).</p>
+<p>The watermark sits about 32 dB below the speech. On all 4528 real CMU ARCTIC recordings, the detector flagged 0 as watermarked.
+It survives resampling, MP3, Opus, light noise (30 dB), but not heavier noise (20 dB), cutting to 1.5 s, a 10% speed change. So it is a useful signal that audio came from this studio, not proof: a determined person can remove it.</p><!--/GEN:watermark-->
 
 <h2>Responsible use</h2>
 <p>The studio only clones after the user confirms they have the speaker's permission, and every output is watermarked and tagged. All voices on this page come from CMU ARCTIC, a research corpus recorded for speech synthesis.</p>
 
 <footer>
-  <p><b>Built with</b> (not part of this project's own work): XTTS-v2 by Coqui (Coqui Public Model Licence, non-commercial), OpenVoice V2 and MeloTTS by MyShell (MIT), AudioSeal by Meta (MIT), SpeechBrain ECAPA, faster-whisper, librosa, Gradio.</p>
+  <p><b>Built with</b> (not part of this project's own work): XTTS-v2 by Coqui (<a href="https://coqui.ai/cpml">Coqui Public Model License</a>, non-commercial), OpenVoice V2 and MeloTTS by MyShell (MIT), AudioSeal by Meta (MIT), SpeechBrain ECAPA, faster-whisper, librosa, Gradio.</p>
   <p><b>Voices:</b> CMU ARCTIC databases, Carnegie Mellon University (John Kominek and Alan W Black). Clips here were trimmed, loudness-normalised and, for references, joined. Copyright notice: <a href="assets/audio/COPYING_CMU_ARCTIC.txt">COPYING</a>.</p>
 </footer>
 </main>

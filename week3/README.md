@@ -1,31 +1,46 @@
 # Week 3 — Voice Cloning Studio and scoring
 
-## Studio (`studio.py`)
-A Gradio web app: upload or record a 3–15 s voice sample, type text, and hear it in that voice (XTTS-v2).
+## Studio (`studio.py`, code in `voiceclone/app.py`)
+A Gradio web app: upload or record a voice sample, type text, pick a language, and hear the text in that voice (XTTS-v2).
 
 ```bash
-pip install -r requirements.txt   # CPU build of torch: add --index-url https://download.pytorch.org/whl/cpu
+pip install -r requirements-lock-windows-cpu.txt --extra-index-url https://download.pytorch.org/whl/cpu
+pip install -e . --no-deps
 python week3/studio.py            # then open http://127.0.0.1:7860
 ```
-The first run downloads XTTS-v2 and asks you to accept its licence (CPML, non-commercial use only).
+The first run downloads XTTS-v2 and asks you to accept its licence ([CPML](https://coqui.ai/cpml): non-commercial use only, including the generated audio).
 
 What happens to a request:
-1. **Reference clean-up:** 16 kHz mono, optional noise reduction, silence trimmed, loudness set to −20 dBFS, cut to 15 s. Samples under 3 s are refused.
-2. **Consent check:** cloning only runs after you tick that you have the speaker's permission.
-3. **Cloning:** XTTS-v2 speaks the text in the reference voice.
-4. **Comparison:** Mel-spectrograms of reference and clone with pitch drawn on top (using the Week 1 code), a pitch histogram, and ECAPA speaker similarity on the Week 2 scale (different person ≈ 0.09, same person ≈ 0.68).
+1. **Checks before any model runs** (`voiceclone/audio_checks.py`):
+   - The consent box must be ticked.
+   - The text must be 1–400 characters, in one of the listed languages.
+   - Uploads are limited to 20 MB, and at most 60 s of audio is decoded.
+   - Unreadable files are refused with a clear message.
+   - Silent or near-silent samples are refused, and at least 3 s of speech is required.
+2. **Reference clean-up:** 16 kHz mono, optional noise reduction, silence trimmed, cut to 15 s, loudness set to −20 dBFS.
+3. **Cloning:** XTTS-v2 speaks the text in the reference voice. A progress bar shows each step.
+4. **Watermark:** an inaudible AudioSeal watermark plus WAV metadata saying the file is AI-generated.
+5. **Comparison:** Mel-spectrograms of reference and clone with pitch on top, a pitch histogram, and the ECAPA similarity shown as a **low / medium / high** match.
+   - Single clips vary a lot between runs: the same input once scored 0.47 and once 0.71. So the studio shows a band, not a precise percentage.
 
-On a CPU, cloning a 5 s sentence takes about 10 s.
+**Housekeeping.**
+- Intermediate files are deleted after each request.
+- Clones and Gradio's cache are deleted after an hour.
+- The queue holds at most 8 requests, and one clone runs at a time.
 
-Things noticed while testing:
-- **Scores vary between runs.** XTTS samples randomly. The same `rms` reference and text scored 0.473 in one run and 0.710 in another. Model comparisons therefore use averages over many sentences (`score.py`), not single clips.
-- **Noise reduction (`noisereduce`) is off by default.** On clean recordings it visibly removes parts of the speech in the spectrogram.
+On a CPU, cloning a 5 s sentence takes about 10 s. Noise reduction is off by default: on clean recordings it removes parts of the speech.
 
 ## Scoring (`score.py`, `compare.py`)
-- `score.py`: for every clip, ECAPA speaker similarity against the reference and the real recording, plus Whisper `small.en` word error rate.
-- `compare.py`: turns the score files into the table and chart in `week2/README.md`.
+- **`score.py`:** scores every clip on:
+  - **held-out speaker similarity** (primary): against the speaker's real recordings of other sentences;
+  - **similarity to the reference** (secondary, inflated);
+  - **similarity to the real recording** of the same sentence;
+  - **Whisper `small.en` word error rate.**
+
+  `--no-wer` skips transcription.
+- **`compare.py`:** builds the results table (`figures/results_table.md` and `.csv`) with 95% bootstrap CIs, gap closed and pooled WER, plus the chart in `week2/README.md`.
 
 ```bash
-python week3/score.py <eval_set_dir> <outputs_dir> <model_name> <out_csv>
+python week3/score.py <eval_set_dir> <outputs_dir> <model_name> <out_csv> [--no-wer]
 python week3/compare.py <scores_dir> figures
 ```
