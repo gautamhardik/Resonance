@@ -1,72 +1,92 @@
-"""Check the watermark on real clones: is it found, is it inaudible, does it change the voice,
-and does it survive simple edits?
+"""Evaluate the AI watermark (audit M4): false alarms on real speech, and robustness to edits.
 
-Usage:
-    python week4/test_watermark.py <xtts_outputs_dir> <eval_set_dir> <out_csv>
-Uses the XTTS-v2 clones made from 10 s references (40 clips).
+    python week4/evaluate_watermark.py false-alarms <cmu_arctic_dir> <out_csv>
+        Runs the detector on every real CMU ARCTIC recording (none is watermarked).
+    python week4/evaluate_watermark.py robustness <clones_dir> <out_csv>
+        Watermarks each clone (<speaker>/ref10s/*.wav), applies common edits, and checks
+        whether the mark and its 16-bit ID survive. Unmarked versions of the same edits are
+        checked too, for false alarms.
+Results are reported as counts (detected / total), not just percentages.
 """
+import io
 import sys
 from pathlib import Path
 
 import librosa
 import numpy as np
 import pandas as pd
-import torch
-from speechbrain.inference.speaker import EncoderClassifier
+import soundfile as sf
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import watermark  # noqa: E402
-
-ecapa = EncoderClassifier.from_hparams(source="speechbrain/spkrec-ecapa-voxceleb",
-                                       savedir="pretrained_models/spkrec-ecapa-voxceleb", run_opts={"device": "cpu"})
+from voiceclone import watermark
 
 
-def emb(y16):
-    with torch.no_grad():
-        return torch.nn.functional.normalize(ecapa.encode_batch(torch.from_numpy(y16).unsqueeze(0)).squeeze(), dim=0)
+def codec_roundtrip(y, sr, fmt, subtype, target_sr=None):
+    """Encode to a lossy format in memory and decode again."""
+    if target_sr and target_sr != sr:
+        y, sr = librosa.resample(y, orig_sr=sr, target_sr=target_sr), target_sr
+    buf = io.BytesIO()
+    sf.write(buf, y, sr, format=fmt, subtype=subtype)
+    buf.seek(0)
+    out, out_sr = sf.read(buf, dtype="float32")
+    return out, out_sr
 
 
-def main(out_dir, eval_dir, out_csv):
-    rng = np.random.default_rng(0)
+def add_noise(y, snr_db, rng):
+    noise = rng.standard_normal(y.size).astype(np.float32)
+    return y + noise * np.sqrt(np.mean(y ** 2) / 10 ** (snr_db / 10) / np.mean(noise ** 2))
+
+
+EDITS = {
+    "unchanged": lambda y, sr, rng: (y, sr),
+    "resample_16k": lambda y, sr, rng: (librosa.resample(y, orig_sr=sr, target_sr=16000), 16000),
+    "mp3": lambda y, sr, rng: codec_roundtrip(y, sr, "MP3", "MPEG_LAYER_III"),
+    "opus": lambda y, sr, rng: codec_roundtrip(y, sr, "OGG", "OPUS", target_sr=48000),
+    "noise_30dB": lambda y, sr, rng: (add_noise(y, 30, rng), sr),
+    "noise_20dB": lambda y, sr, rng: (add_noise(y, 20, rng), sr),
+    "crop_1.5s": lambda y, sr, rng: (y[(s := int(rng.integers(0, max(1, len(y) - int(1.5 * sr))))): s + int(1.5 * sr)], sr),
+    "speed_1.1x": lambda y, sr, rng: (librosa.effects.time_stretch(y, rate=1.1), sr),
+}
+
+
+def false_alarms(cmu_dir, out_csv):
     rows = []
-    for clip in sorted(Path(out_dir).glob("*/ref10s/*.wav")):
-        spk = clip.parts[-3]
-        y, sr = librosa.load(clip, sr=None, mono=True)
-        w = watermark.embed(y, sr)
-        ref16, _ = librosa.load(Path(eval_dir) / "refs" / f"{spk}_ref10s.wav", sr=16000)
-        e_ref = emb(ref16)
-        y16, w16 = librosa.resample(y, orig_sr=sr, target_sr=16000), librosa.resample(w, orig_sr=sr, target_sr=16000)
-
-        noise = rng.normal(size=w.shape).astype(np.float32)
-        noise *= np.sqrt(np.mean(w ** 2) / 10 ** (30 / 10)) / np.sqrt(np.mean(noise ** 2))  # 30 dB SNR
-        tests = {
-            "clean": detect_pair(y, w, sr),
-            "resampled_16k": detect_pair(y16, w16, 16000),
-            "noise_30dB": detect_pair(y + noise, w + noise, sr),
-            "quieter_6dB": detect_pair(y * 0.5, w * 0.5, sr),
-        }
-        row = {"speaker": spk, "id": clip.stem,
-               "wm_snr_db": 10 * np.log10(np.sum(y ** 2) / np.sum((w - y) ** 2)),
-               "sim_ref_before": float(torch.dot(emb(y16), e_ref)),
-               "sim_ref_after": float(torch.dot(emb(w16), e_ref))}
-        for name, (p_plain, p_wm, id_ok) in tests.items():
-            row[f"{name}_p_plain"], row[f"{name}_p_wm"], row[f"{name}_id_ok"] = p_plain, p_wm, id_ok
-        rows.append(row)
+    for wav in sorted(Path(cmu_dir).glob("cmu_us_*_arctic/wav/*.wav")):
+        y, sr = sf.read(wav, dtype="float32")
+        prob, _ = watermark.detect(y, sr)
+        rows.append({"file": f"{wav.parts[-3]}/{wav.name}", "p": prob})
     df = pd.DataFrame(rows)
     df.to_csv(out_csv, index=False)
-
-    print(f"clips: {len(df)}  watermark SNR (dB): median {df.wm_snr_db.median():.1f}, min {df.wm_snr_db.min():.1f}")
-    print(f"speaker similarity to reference: before {df.sim_ref_before.mean():.3f}, after {df.sim_ref_after.mean():.3f}")
-    for name in ["clean", "resampled_16k", "noise_30dB", "quieter_6dB"]:
-        print(f"{name:14} detected {np.mean(df[f'{name}_p_wm'] > 0.5) * 100:5.1f}% (mean p {df[f'{name}_p_wm'].mean():.3f}) | "
-              f"ID correct {df[f'{name}_id_ok'].mean() * 100:5.1f}% | false alarms on unmarked {np.mean(df[f'{name}_p_plain'] > 0.5) * 100:5.1f}%")
+    n_fa = int((df.p > 0.5).sum())
+    print(f"real recordings: {len(df)}, flagged as watermarked: {n_fa} ({n_fa / len(df) * 100:.2f}%), max p {df.p.max():.3f}")
 
 
-def detect_pair(plain, marked, sr):
-    p_plain, _ = watermark.detect(plain, sr)
-    p_wm, id_ok = watermark.detect(marked, sr)
-    return p_plain, p_wm, id_ok
+def robustness(clones_dir, out_csv, seed=0):
+    rng = np.random.default_rng(seed)
+    rows = []
+    for clip in sorted(Path(clones_dir).glob("*/ref10s/*.wav")):
+        y, sr = sf.read(clip, dtype="float32")
+        marked = watermark.embed(y, sr)
+        snr_db = 10 * np.log10(np.sum(y ** 2) / np.sum((marked - y) ** 2))
+        for name, edit in EDITS.items():
+            state = rng.bit_generator.state
+            ym, srm = edit(marked, sr, rng)
+            rng.bit_generator.state = state          # same random edit for the unmarked copy
+            yp, srp = edit(y, sr, rng)
+            p_m, id_ok = watermark.detect(ym, srm)
+            p_p, _ = watermark.detect(yp, srp)
+            rows.append({"clip": f"{clip.parts[-3]}/{clip.name}", "edit": name, "p_marked": p_m, "id_ok": id_ok, "p_plain": p_p,
+                         "wm_snr_db": snr_db})
+    df = pd.DataFrame(rows)
+    df.to_csv(out_csv, index=False)
+    n = df["clip"].nunique()
+    snr = df.groupby("clip").wm_snr_db.first().median()
+    print(f"clones: {n}, watermark SNR median {snr:.1f} dB")
+    for name, g in df.groupby("edit", sort=False):
+        # The detector always returns 16 bits, even when it finds no watermark, so an ID only
+        # counts as read correctly when the watermark was also detected.
+        print(f"{name:13} detected {int((g.p_marked > 0.5).sum()):3d}/{n} | ID correct {int(((g.p_marked > 0.5) & g.id_ok).sum()):3d}/{n} | "
+              f"false alarms on unmarked {int((g.p_plain > 0.5).sum()):3d}/{n}")
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:4])
+    {"false-alarms": false_alarms, "robustness": robustness}[sys.argv[1]](*sys.argv[2:4])

@@ -21,7 +21,7 @@ import soundfile as sf
 SPEAKERS = ["clb", "slt", "bdl", "rms"]
 SR = 16000
 REF_SECONDS = [3, 6, 10]
-N_TESTS = 10
+N_TESTS = 30
 TARGET_RMS_DB = -20.0   # every clip is scaled to this loudness
 GAP_S = 0.15            # pause inserted between joined clips
 SKIP = {"arctic_a0507"}  # bdl has no transcript for this clip
