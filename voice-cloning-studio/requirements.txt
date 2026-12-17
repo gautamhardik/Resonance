@@ -1,0 +1,19 @@
+# Core voice cloning and UI
+coqui-tts
+gradio
+
+# Audio processing, DSP, and evaluation
+librosa
+soundfile
+noisereduce
+numpy
+scipy
+matplotlib
+pandas
+requests
+
+# Pinned because newer transformers versions break XTTS-v2 (get_seq_length error)
+transformers==4.57.6
+
+# PyTorch (Colab provides CUDA-enabled torch; torchcodec is also needed on PyTorch 2.9+)
+torch

@@ -1,0 +1,14 @@
+Case,Speaker similarity,Pitch error,WER,Clone length,Flags
+1. Baseline: plain statement,0.63,11 %,0 %,4.0 s,ok
+2. Question,0.69,11 %,0 %,4.2 s,ok
+3. Exclamation,0.69,7 %,0 %,4.8 s,ok
+4. Long text (about 60 words),0.73,14 %,0 %,19.4 s,ok
+5. Numbers and date,0.73,7 %,13 %,7.7 s,ok
+6. Tongue twister,0.56,9 %,0 %,3.0 s,ok
+7. Very short text,0.35,14 %,0 %,1.1 s,voice drifts
+8. Names and acronyms,0.66,7 %,40 %,5.6 s,words wrong
+9. Repeated words,0.46,27 %,14 %,2.7 s,"voice drifts, pitch off"
+"10. Hindi text, English sample",0.58,3 %,n/a,4.7 s,ok
+"11. Noisy sample (10 dB), cleaning OFF",0.59,12 %,0 %,6.4 s,ok
+"12. Noisy sample (10 dB), cleaning ON",0.44,6 %,0 %,3.5 s,voice drifts
+13. Very short sample (3 s),0.72,11 %,0 %,3.9 s,ok
