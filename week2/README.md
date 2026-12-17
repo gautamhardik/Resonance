@@ -44,8 +44,30 @@
 
 **A correction.** The first version of this page reported "84% of the gap closed" for XTTS-v2. That number compared each clone with the very reference audio the model was given, which inflates it. The held-out metric above replaces it. Similarity to the reference is still in the score files (`sim_ref`) as a secondary measure.
 
+### Accented speakers (XTTS-v2 only)
+The same 30 test sentences, cloned for three non-US speakers from CMU ARCTIC: ksp (Indian English), awb (Scottish English) and jmk (Canadian English). Built with `week2/build_eval_set.py <arctic> data/eval_set_accent ksp awb jmk`, cloned on Kaggle with the same notebook, scored the same way. Table: [`figures/accent/results_table.md`](../figures/accent/results_table.md); chart: [`figures/accent/model_comparison.png`](../figures/accent/model_comparison.png).
+
+| System | Reference | Held-out similarity (95% CI) | Gap closed | Word error rate |
+| :--- | :--- | :--- | ---: | ---: |
+| Real recording, same speaker | — | 0.684 | 100% | 3.9% |
+| Real recording, different speaker | — | 0.142 | 0% | — |
+| XTTS-v2 | 10 s | 0.435 (0.417–0.453) | 54% | 4.9% |
+| XTTS-v2 | 6 s | 0.426 (0.406–0.444) | 52% | 3.5% |
+| XTTS-v2 | 3 s | 0.408 (0.386–0.429) | 49% | 5.5% |
+
+| Speaker (10 s reference) | Clone held-out similarity | Real same-speaker similarity |
+| :--- | ---: | ---: |
+| jmk (Canadian) | 0.537 | 0.688 |
+| awb (Scottish) | 0.405 | 0.617 |
+| ksp (Indian) | 0.363 | 0.746 |
+
+- **Overall similarity is close to the US set** (0.435 against 0.443 at 10 s), but it varies by speaker: the Canadian voice is cloned best and the Indian English voice worst, even though ksp's own recordings are the most consistent.
+- **The two "gap closed" figures are not directly comparable:** the different-speaker baseline here (0.142) comes from only 3 speakers.
+- **Word error rate is higher for everyone, real recordings included** (3.9% against 1.3%); much of it is ksp, where the English-only transcriber also struggles with the real recordings (7.4%).
+- **Only 3 speakers,** one per accent, so this is a spot check, not a measure of accent bias.
+
 **Limits.**
-- **Data:** 4 speakers, all US English studio speech; one sampling seed per clip.
+- **Data:** 4 speakers in the main table, all US English studio speech (plus the 3-speaker accent check above); one sampling seed per clip.
 - **Similarity model:** ECAPA is itself a neural network trained on VoxCeleb, so it measures what that model treats as identity.
 - **OpenVoice embedding:** its own `se_extractor` could not be installed here (it needs Whisper and `av`), so its splitting step was approximated with silence-based splitting.
 

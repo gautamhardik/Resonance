@@ -13,6 +13,7 @@ from pathlib import Path
 
 import librosa
 import pandas as pd
+import soundfile as sf
 
 from voiceclone import watermark
 
@@ -24,13 +25,19 @@ def main(eval_dir, xtts_dir, ov_dir, site_dir):
     eval_dir, xtts_dir, ov_dir, site_dir = map(Path, (eval_dir, xtts_dir, ov_dir, site_dir))
     audio = site_dir / "assets" / "audio"
     audio.mkdir(parents=True, exist_ok=True)
+    for old in audio.glob("*.wav"):
+        old.unlink()                            # the page uses MP3 (about 9x smaller)
     for spk in SPEAKERS:
-        shutil.copy(eval_dir / "refs" / f"{spk}_ref10s.wav", audio / f"{spk}_reference.wav")
-        shutil.copy(eval_dir / "real" / f"{spk}_{SENTENCE}.wav", audio / f"{spk}_real.wav")
+        for name, src in [("reference", eval_dir / "refs" / f"{spk}_ref10s.wav"), ("real", eval_dir / "real" / f"{spk}_{SENTENCE}.wav")]:
+            y, sr = librosa.load(src, sr=None, mono=True)
+            with sf.SoundFile(audio / f"{spk}_{name}.mp3", "w", samplerate=sr, channels=1, format="MP3",
+                              subtype="MPEG_LAYER_III", compression_level=0.6) as f:
+                f.comment = "CMU ARCTIC (Carnegie Mellon University); trimmed and loudness-normalised"
+                f.write(y)
         for name, src in [("xtts", xtts_dir), ("openvoice", ov_dir)]:
             y, sr = librosa.load(src / spk / "ref10s" / f"{SENTENCE}.wav", sr=None, mono=True)
             model = "XTTS-v2" if name == "xtts" else "OpenVoice V2"
-            watermark.save_tagged(audio / f"{spk}_{name}.wav", watermark.embed(y, sr), sr, model_name=model)
+            watermark.save_tagged(audio / f"{spk}_{name}.mp3", watermark.embed(y, sr), sr, model_name=model)
     figs = Path(__file__).resolve().parents[1] / "figures"
     for f in ["model_comparison.png", "compare_speakers.png"]:
         shutil.copy(figs / f, site_dir / "assets" / f)

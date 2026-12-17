@@ -18,9 +18,19 @@ What happens to a request:
    - Unreadable files are refused with a clear message.
    - Silent or near-silent samples are refused, and at least 3 s of speech is required.
 2. **Reference clean-up:** 16 kHz mono, optional noise reduction, silence trimmed, cut to 15 s, loudness set to −20 dBFS.
-3. **Cloning:** XTTS-v2 speaks the text in the reference voice. A progress bar shows each step.
-4. **Watermark:** an inaudible AudioSeal watermark plus WAV metadata saying the file is AI-generated.
-5. **Comparison:** Mel-spectrograms of reference and clone with pitch on top, a pitch histogram, and the ECAPA similarity shown as a **low / medium / high** match.
+3. **Spoken consent (optional; required with `VOICECLONE_REQUIRE_SPOKEN_CONSENT=1`):** the speaker reads a random phrase with three code words. The recording passes only if all of the following hold:
+   - it has speech;
+   - it carries no studio watermark;
+   - Whisper hears the phrase;
+   - its voice matches the sample (ECAPA ≥ 0.43).
+
+   The threshold sits between the lowest same-speaker score (0.470) and the highest different-speaker score (0.393) over 120 real CMU ARCTIC clips (`data/reports/scores_v3/consent_threshold.csv`).
+4. **Cloning, within a time limit:** XTTS-v2 speaks the text sentence by sentence.
+   - Text that would clearly take longer than the limit (120 s on CPU, 60 s on GPU) is refused up front.
+   - Generation stops between sentences once the limit is reached.
+   - A progress bar shows each sentence.
+5. **Watermark:** an inaudible AudioSeal watermark plus WAV metadata saying the file is AI-generated.
+6. **Comparison:** Mel-spectrograms of reference and clone with pitch on top, a pitch histogram, and the ECAPA similarity shown as a **low / medium / high** match.
    - Single clips vary a lot between runs: the same input once scored 0.47 and once 0.71. So the studio shows a band, not a precise percentage.
 
 **Housekeeping.**
@@ -29,6 +39,8 @@ What happens to a request:
 - The queue holds at most 8 requests, and one clone runs at a time.
 
 On a CPU, cloning a 5 s sentence takes about 10 s. Noise reduction is off by default: on clean recordings it removes parts of the speech.
+
+The same pipeline is served as an HTTP API (`voiceclone/api.py`): see the main README.
 
 ## Scoring (`score.py`, `compare.py`)
 - **`score.py`:** scores every clip on:
