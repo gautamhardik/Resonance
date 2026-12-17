@@ -76,8 +76,13 @@ def detect(y, sr):
 
 
 def save_tagged(path, y, sr, model_name="XTTS-v2"):
-    """Write a WAV with metadata tags that say it is AI-generated."""
-    with sf.SoundFile(path, "w", samplerate=sr, channels=1, subtype="PCM_16") as f:
+    """Write a WAV (or, for a .mp3 path, an MP3) with metadata tags that say it is AI-generated.
+    The watermark survives MP3 encoding (see week4/evaluate_watermark.py)."""
+    if str(path).lower().endswith(".mp3"):
+        fmt = {"format": "MP3", "subtype": "MPEG_LAYER_III", "compression_level": 0.6}
+    else:
+        fmt = {"subtype": "PCM_16"}
+    with sf.SoundFile(path, "w", samplerate=sr, channels=1, **fmt) as f:
         f.title = "AI-generated voice clone"
         f.comment = f"Synthetic speech made with {model_name}. Contains an AudioSeal watermark (ID {PROJECT_ID})."
         f.software = "Voice Cloning Studio (Tinkering Lab Winter Projects 2026)"

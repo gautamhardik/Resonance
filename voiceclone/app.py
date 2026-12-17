@@ -4,69 +4,35 @@ Run (after `pip install -e .`):
     python week3/studio.py
 then open http://127.0.0.1:7860.
 
-Pipeline:
+Pipeline (voiceclone/service.py, shared with the HTTP API in voiceclone/api.py):
   1. Reference audio: at most 60 s is decoded; it must contain at least 3 s of speech; it is
-     resampled to 16 kHz mono, optionally denoised, trimmed, cut to 15 s and set to -20 dBFS
-     (week3/audio_checks.py).
-  2. XTTS-v2 speaks the text in that voice (Coqui, CPML licence: non-commercial only).
-  3. The clone gets an inaudible AudioSeal watermark and WAV metadata saying it is
-     AI-generated (week4/watermark.py).
-  4. The clone is compared with the reference: Mel-spectrograms with pitch, a pitch
+     resampled to 16 kHz mono, optionally denoised, trimmed, cut to 15 s and set to -20 dBFS.
+  2. Optional spoken consent: the speaker reads a random phrase; the recording must match the
+     phrase and the voice (voiceclone/consent.py). Set VOICECLONE_REQUIRE_SPOKEN_CONSENT=1 to
+     make it compulsory.
+  3. XTTS-v2 speaks the text in that voice, sentence by sentence, within a time budget
+     (Coqui, CPML licence: non-commercial only).
+  4. The clone gets an inaudible AudioSeal watermark and metadata saying it is AI-generated.
+  5. The clone is compared with the reference: Mel-spectrograms with pitch, a pitch
      histogram, and ECAPA speaker similarity shown as a low / medium / high match.
 A second tab checks any audio file for the watermark.
 Models load on first use, so importing this file is cheap (and testable).
 """
 import os
-import time
-import uuid
-from functools import lru_cache
-from pathlib import Path
 
 import gradio as gr
 import numpy as np
 
-from voiceclone import audio_checks as ac
-from voiceclone import metrics
+from voiceclone import service
 from voiceclone.config import REF_SCALE_DIFFERENT, REF_SCALE_SAME, XTTS_LANGUAGES
+from voiceclone.service import CPML_URL, MAX_TEXT_CHARS, OUTPUT_TTL_S, ROOT, RequestError, clean_old_outputs, models
 
-ROOT = Path(__file__).resolve().parents[1]
+__all__ = ["CPML_URL", "MAX_TEXT_CHARS", "OUTPUT_TTL_S", "clean_old_outputs", "clone", "create_app", "models"]
 
-CPML_URL = "https://coqui.ai/cpml"
-MAX_TEXT_CHARS = 400
 MAX_UPLOAD = "20mb"
-OUTPUT_TTL_S = 3600                      # clones are deleted after an hour
-WORK_DIR = Path(os.environ.get("STUDIO_WORK_DIR", ROOT / ".studio_outputs"))
+REQUIRE_SPOKEN_CONSENT = os.environ.get("VOICECLONE_REQUIRE_SPOKEN_CONSENT") == "1"
 EXAMPLE_TEXT = "The quick brown fox jumps over the lazy dog, and the studio hears every word."
-EXAMPLES = [ROOT / "site" / "assets" / "audio" / f"{s}_reference.wav" for s in ("clb", "rms")]
-
-
-@lru_cache(maxsize=1)
-def models():
-    """Load XTTS-v2 (and warm up the ECAPA speaker encoder) once, on first use."""
-    from TTS.api import TTS
-    device = metrics.device()
-    print("Loading XTTS-v2 and ECAPA on", device, flush=True)
-    xtts = TTS("tts_models/multilingual/multi-dataset/xtts_v2").to(device)
-    metrics.ecapa()
-    return xtts, device
-
-
-def clean_old_outputs(now=None):
-    """Delete studio outputs older than OUTPUT_TTL_S, so disk use stays bounded."""
-    now = now or time.time()
-    if not WORK_DIR.exists():
-        return 0
-    removed = 0
-    for f in WORK_DIR.glob("*.wav"):
-        if now - f.stat().st_mtime > OUTPUT_TTL_S:
-            f.unlink(missing_ok=True)
-            removed += 1
-    return removed
-
-
-def similarity(a, b):
-    """Cosine similarity of ECAPA speaker embeddings (both signals at 16 kHz)."""
-    return metrics.similarity(metrics.embed_audio(a), metrics.embed_audio(b))
+EXAMPLES = [ROOT / "site" / "assets" / "audio" / f"{s}_reference.mp3" for s in ("clb", "rms")]
 
 
 def comparison_figure(ref, out):
@@ -91,82 +57,60 @@ def comparison_figure(ref, out):
 
 def check_file(path):
     """Tell whether an audio file carries this studio's watermark (first 60 s are checked)."""
-    from voiceclone import watermark
-    if not path:
-        raise gr.Error("Upload an audio file to check.")
     try:
-        y = ac.load_audio(path, max_seconds=ac.MAX_LOAD_S, sr=watermark.MODEL_SR)
-    except ac.AudioInputError as e:
+        r = service.detect_file(path)
+    except RequestError as e:
         raise gr.Error(str(e)) from e
-    prob, id_ok = watermark.detect(y, watermark.MODEL_SR)
-    try:
-        comment = watermark.read_tags(path).get("comment")
-    except Exception:
-        comment = None
-    if prob > 0.5:
-        verdict = f"**Watermark found** (confidence {prob:.2f}). " + ("The ID matches this studio." if id_ok else "The ID does not match this studio.")
+    if r["watermarked"]:
+        verdict = f"**Watermark found** (confidence {r['confidence']:.2f}). " + (
+            "The ID matches this studio." if r["studio_id_matches"] else "The ID does not match this studio.")
     else:
-        verdict = f"**No watermark found** (confidence {prob:.2f})."
-    return f"{verdict}\n\nMetadata comment: {comment or 'none'}"
+        verdict = f"**No watermark found** (confidence {r['confidence']:.2f})."
+    return f"{verdict}\n\nMetadata comment: {r['metadata_comment'] or 'none'}"
 
 
-def clone(ref_path, text, denoise, consent, language="English", progress=gr.Progress()):  # noqa: B008  (Gradio injects progress this way)
-    if not consent:
-        raise gr.Error("Please confirm you have the speaker's permission to clone this voice.")
-    if not ref_path:
-        raise gr.Error("Upload or record a voice sample first.")
-    text = (text or "").strip()
-    if not text:
-        raise gr.Error("Type the text you want spoken.")
-    if len(text) > MAX_TEXT_CHARS:
-        raise gr.Error(f"Please keep the text under {MAX_TEXT_CHARS} characters.")
-    if language not in XTTS_LANGUAGES:
-        raise gr.Error("Choose one of the listed languages.")
+def new_consent_phrase():
+    from voiceclone.consent import new_phrase
+    phrase, words = new_phrase()
+    return f"**Read this aloud:** {phrase}", (phrase, words)
 
-    progress(0.05, desc="Checking the voice sample")
+
+def clone(ref_path, text, denoise, consent, language="English", consent_audio=None, challenge=None,
+          progress=gr.Progress()):  # noqa: B008  (Gradio injects progress this way)
     try:
-        ref = ac.prepare_reference(ac.load_audio(ref_path), denoise=denoise)
-    except ac.AudioInputError as e:
+        if not consent:
+            raise RequestError("Please confirm you have the speaker's permission to clone this voice.")
+        if not ref_path:
+            raise RequestError("Upload or record a voice sample first.")
+        text = service.check_text(text, language)
+        if REQUIRE_SPOKEN_CONSENT and not consent_audio:
+            raise RequestError("This studio requires spoken consent: get a phrase and record the speaker reading it.")
+        if consent_audio and not challenge:
+            raise RequestError("Get a consent phrase first, then record the speaker reading it.")
+        progress(0.05, desc="Checking the voice sample")
+        ref = service.load_reference(ref_path, denoise=denoise)
+        spoken = None
+        if consent_audio:
+            progress(0.1, desc="Checking the spoken consent")
+            spoken = service.check_consent(consent_audio, ref, *challenge)
+        result = service.clone_voice(ref, text, language, progress=lambda f, d: progress(f, desc=d))
+    except RequestError as e:
         raise gr.Error(str(e)) from e
 
-    # Heavy imports only after the request has passed every check.
-    import librosa
-    import soundfile as sf
-    from voiceclone import watermark
-
-    clean_old_outputs()
-    WORK_DIR.mkdir(parents=True, exist_ok=True)
-    job = uuid.uuid4().hex[:12]
-    ref_file, raw_file = WORK_DIR / f"{job}_ref.wav", WORK_DIR / f"{job}_raw.wav"
-    out_file = WORK_DIR / f"{job}_clone.wav"
-    xtts, device = models()
-    try:
-        sf.write(ref_file, ref, ac.SR)
-        progress(0.15, desc=f"Cloning the voice on {device} (about 2 s per second of speech on CPU)")
-        start = time.time()
-        xtts.tts_to_file(text=text, speaker_wav=[str(ref_file)], language=XTTS_LANGUAGES[language], file_path=str(raw_file))
-        gen_s = time.time() - start
-        progress(0.8, desc="Adding the AI watermark")
-        raw, out_sr = librosa.load(str(raw_file), sr=None, mono=True)
-        watermark.save_tagged(out_file, watermark.embed(raw, out_sr), out_sr)
-    finally:
-        ref_file.unlink(missing_ok=True)       # intermediate files never outlive the request
-        raw_file.unlink(missing_ok=True)
-
-    progress(0.9, desc="Comparing voices")
-    out = ac.load_audio(out_file)
-    sim = similarity(ref, out)
-    band = ac.match_band(sim)
+    consent_line = (f"**Spoken consent:** verified (voice similarity {spoken.similarity:.2f}).\n\n" if spoken
+                    else "**Spoken consent:** not checked (consent box only).\n\n")
     report = (
-        f"**Voice match: {band}** (ECAPA similarity {sim:.2f})\n\n"
+        f"**Voice match: {result.band}** (ECAPA similarity {result.similarity:.2f})\n\n"
         f"For scale: a real recording scores about {REF_SCALE_SAME:.2f} against its own speaker's reference, "
         f"two different people about {REF_SCALE_DIFFERENT:.2f}. "
         "A single clip can vary a lot between runs, so treat this as a rough guide.\n\n"
-        f"Reference used: {len(ref) / ac.SR:.1f} s · generated {len(out) / ac.SR:.1f} s of speech in {gen_s:.1f} s on {device}.\n\n"
+        + consent_line +
+        f"Reference used: {len(result.reference) / 16000:.1f} s · generated {len(result.clone) / 16000:.1f} s of speech "
+        f"in {result.seconds:.1f} s on {result.device}.\n\n"
         "**AI watermark:** embedded (AudioSeal), and the file is tagged as AI-generated in its metadata. "
         f"This output is covered by the [Coqui Public Model License]({CPML_URL}): non-commercial use only."
     )
-    return str(out_file), report, comparison_figure(ref, out)
+    return str(result.path), report, comparison_figure(result.reference, result.clone)
 
 
 def create_app():
@@ -185,6 +129,15 @@ def create_app():
                     denoise_in = gr.Checkbox(label="Reduce background noise (only for noisy recordings: it can remove parts of clean speech)", value=False)
                     lang_in = gr.Dropdown(list(XTTS_LANGUAGES), value="English", label="Language of the text (quality was measured for English only)")
                     consent_in = gr.Checkbox(label="I have the speaker's permission to clone this voice", value=False)
+                    challenge = gr.State(None)
+                    with gr.Accordion("Spoken consent" + (" (required)" if REQUIRE_SPOKEN_CONSENT else " (recommended)"),
+                                      open=REQUIRE_SPOKEN_CONSENT):
+                        gr.Markdown("The speaker reads a random phrase. The studio checks the words and that the voice "
+                                    "matches the sample, so a voice can't be cloned with only someone else's say-so.")
+                        phrase_btn = gr.Button("Get a consent phrase")
+                        phrase_out = gr.Markdown()
+                        consent_audio_in = gr.Audio(sources=["microphone", "upload"], type="filepath", label="Speaker reading the phrase")
+                        phrase_btn.click(new_consent_phrase, outputs=[phrase_out, challenge])
                     go = gr.Button("Clone voice", variant="primary")
                 with gr.Column():
                     audio_out = gr.Audio(label="Cloned speech (watermarked)", type="filepath")
@@ -193,7 +146,8 @@ def create_app():
             examples = [[str(p), EXAMPLE_TEXT, False, True, "English"] for p in EXAMPLES if p.exists()]
             if examples:
                 gr.Examples(examples, inputs=[ref_in, text_in, denoise_in, consent_in, lang_in], label="CMU ARCTIC examples")
-            go.click(clone, inputs=[ref_in, text_in, denoise_in, consent_in, lang_in], outputs=[audio_out, report_out, plot_out],
+            go.click(clone, inputs=[ref_in, text_in, denoise_in, consent_in, lang_in, consent_audio_in, challenge],
+                     outputs=[audio_out, report_out, plot_out],
                      concurrency_limit=1)
         with gr.Tab("Check for watermark"):
             gr.Markdown("Upload any audio file to see whether it was made by this studio. The first 60 seconds are checked.")

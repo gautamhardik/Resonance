@@ -24,9 +24,14 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from voiceclone.config import REF_LENGTHS, SPEAKERS
+from voiceclone.config import REF_LENGTHS
 from voiceclone.metrics import file_similarity as cos
 from voiceclone.metrics import heldout_ids, normalise, transcribe
+
+
+def speakers_in(eval_dir):
+    """The speakers an evaluation set holds, from its 10 s reference files (in a fixed order)."""
+    return sorted(p.name.split("_")[0] for p in (Path(eval_dir) / "refs").glob("*_ref10s.wav"))
 
 
 def main(eval_dir, out_dir, model, out_csv, with_wer=True):
@@ -48,7 +53,8 @@ def main(eval_dir, out_dir, model, out_csv, with_wer=True):
             "ref_text": normalise(text), "hyp": hyp,
         })
 
-    for spk in SPEAKERS:
+    speakers = speakers_in(eval_dir)
+    for spk in speakers:
         for _, t in tests.iterrows():
             if model == "real":
                 score(spk, 0, t["id"], t["text"], real(spk, t["id"]), eval_dir / "refs" / f"{spk}_ref10s.wav")
@@ -64,7 +70,7 @@ def main(eval_dir, out_dir, model, out_csv, with_wer=True):
 
     if model == "real":
         other = [{"pair": f"{a}-{b}", "sim": cos(real(a, i), real(b, j))}
-                 for a, b in itertools.combinations(SPEAKERS, 2) for i in ids for j in ids if i != j]
+                 for a, b in itertools.combinations(speakers, 2) for i in ids for j in ids if i != j]
         pd.DataFrame(other).to_csv(Path(out_csv).with_name("different_speakers.csv"), index=False)
 
     print(df.groupby(["speaker", "ref_s"])[["sim_heldout", "sim_ref", "wer"]].mean().round(3).to_string())

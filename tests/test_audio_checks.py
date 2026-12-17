@@ -44,3 +44,11 @@ def test_reference_is_normalised_and_cut(wav):
 @pytest.mark.parametrize(("sim", "band"), [(0.70, "high"), (0.55, "high"), (0.40, "medium"), (0.20, "low"), (-0.1, "low")])
 def test_match_band(sim, band):
     assert ac.match_band(sim) == band
+
+
+def test_mp3_upload_is_read(tmp_path):
+    import soundfile as sf
+    path = tmp_path / "voice.mp3"
+    sf.write(path, speech_like(5), SR, format="MP3", subtype="MPEG_LAYER_III")
+    y = ac.load_audio(path)
+    assert abs(len(y) - 5 * SR) < SR * 0.1

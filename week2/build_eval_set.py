@@ -7,7 +7,8 @@ For each speaker it writes:
 and one shared tests.csv (id, text) with test sentences that no reference uses.
 
 Usage:
-    python week2/build_eval_set.py <cmu_arctic_dir> <out_dir>
+    python week2/build_eval_set.py <cmu_arctic_dir> <out_dir> [speaker ...]
+(default speakers: clb slt bdl rms; the accented set uses ksp awb jmk)
 """
 import csv
 import re
@@ -61,12 +62,13 @@ def build_reference(spk_dir, seconds):
     return np.concatenate(parts), used
 
 
-def main(arctic_dir, out_dir):
+def main(arctic_dir, out_dir, speakers=None):
     arctic_dir, out_dir = Path(arctic_dir), Path(out_dir)
+    speakers = speakers or SPEAKERS
     (out_dir / "refs").mkdir(parents=True, exist_ok=True)
     (out_dir / "real").mkdir(parents=True, exist_ok=True)
 
-    texts = {s: read_transcripts(arctic_dir / f"cmu_us_{s}_arctic") for s in SPEAKERS}
+    texts = {s: read_transcripts(arctic_dir / f"cmu_us_{s}_arctic") for s in speakers}
     common = sorted(set.intersection(*(set(t) for t in texts.values())) - SKIP)
     tests = [i for i in common if i.startswith("arctic_a")][:N_TESTS]
 
@@ -74,10 +76,10 @@ def main(arctic_dir, out_dir):
         w = csv.writer(f)
         w.writerow(["id", "text"])
         for i in tests:
-            w.writerow([i, texts["clb"][i]])
+            w.writerow([i, texts[speakers[0]][i]])
 
     manifest = []
-    for s in SPEAKERS:
+    for s in speakers:
         spk_dir = arctic_dir / f"cmu_us_{s}_arctic"
         for sec in REF_SECONDS:
             y, used = build_reference(spk_dir, sec)
@@ -96,4 +98,4 @@ def main(arctic_dir, out_dir):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    main(sys.argv[1], sys.argv[2], sys.argv[3:] or None)

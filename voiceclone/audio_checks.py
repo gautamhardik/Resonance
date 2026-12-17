@@ -15,6 +15,7 @@ MAX_REF_S = 15.0           # longer references are cut
 MIN_RMS_DBFS = -50.0       # quieter than this counts as silence
 TARGET_RMS_DBFS = -20.0
 TRIM_TOP_DB = 35
+SUPPORTED = "WAV, FLAC, OGG (Vorbis or Opus) and MP3"
 
 
 class AudioInputError(ValueError):
@@ -24,17 +25,15 @@ class AudioInputError(ValueError):
 def load_audio(path, max_seconds=MAX_LOAD_S, sr=SR):
     """Read at most max_seconds of a file as mono float32 at sr. Raises AudioInputError if unreadable."""
     import librosa
+    # libsndfile reads WAV, FLAC, OGG (Vorbis/Opus) and MP3. Other formats (e.g. M4A/AAC) are
+    # refused with a clear message instead of falling back to the deprecated audioread decoder.
     try:
         info = sf.info(str(path))
         frames = int(max_seconds * info.samplerate)
         y, native_sr = sf.read(str(path), frames=frames, dtype="float32", always_2d=True)
         y = y.mean(axis=1)
-    except Exception:
-        # Formats libsndfile cannot read (e.g. some MP3/M4A builds): fall back to librosa's decoder.
-        try:
-            y, native_sr = librosa.load(str(path), sr=None, mono=True, duration=max_seconds)
-        except Exception as e:
-            raise AudioInputError("Could not read this audio file. Please upload a WAV, FLAC, OGG or MP3 file.") from e
+    except Exception as e:
+        raise AudioInputError(f"Could not read this audio file. Supported formats: {SUPPORTED}.") from e
     if y.size == 0:
         raise AudioInputError("The audio file is empty.")
     if not np.all(np.isfinite(y)):

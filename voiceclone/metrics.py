@@ -2,6 +2,7 @@
 
 Models load on first use and are cached, so importing this module is cheap.
 """
+import os
 import re
 from functools import cache, lru_cache
 
@@ -20,7 +21,7 @@ def ecapa():
     """SpeechBrain ECAPA-TDNN speaker encoder trained on VoxCeleb."""
     from speechbrain.inference.speaker import EncoderClassifier
     return EncoderClassifier.from_hparams(source="speechbrain/spkrec-ecapa-voxceleb",
-                                          savedir="pretrained_models/spkrec-ecapa-voxceleb",
+                                          savedir=os.environ.get("ECAPA_DIR", "pretrained_models/spkrec-ecapa-voxceleb"),
                                           run_opts={"device": device()})
 
 
@@ -68,6 +69,12 @@ def heldout_ids(all_ids, current_id):
 
 def transcribe(path):
     segments, _ = whisper().transcribe(str(path), beam_size=5, language="en")
+    return " ".join(s.text for s in segments).strip()
+
+
+def transcribe_audio(y):
+    """Transcribe a 16 kHz mono float array."""
+    segments, _ = whisper().transcribe(np.asarray(y, dtype=np.float32), beam_size=5, language="en")
     return " ".join(s.text for s in segments).strip()
 
 

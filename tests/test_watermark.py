@@ -8,7 +8,7 @@ from conftest import ROOT
 
 # A real CMU ARCTIC recording that ships with the repo (site samples). Synthetic tones are
 # detected but their 16-bit ID does not always decode, so real speech is used here.
-SPEECH = ROOT / "site" / "assets" / "audio" / "clb_real.wav"
+SPEECH = ROOT / "site" / "assets" / "audio" / "clb_real.mp3"
 
 
 @pytest.mark.slow
