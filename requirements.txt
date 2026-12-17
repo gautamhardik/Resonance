@@ -17,4 +17,5 @@ noisereduce==3.0.3
 speechbrain==1.1.2
 faster-whisper==1.2.1
 jiwer==4.0.0
+audioseal==0.2.1     # Week 4 watermark (MIT, weights included)
 # OpenVoice V2 runs only in its own Python 3.10 environment: see week2/kaggle_openvoice
