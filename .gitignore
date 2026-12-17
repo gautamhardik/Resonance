@@ -1,0 +1,12 @@
+outputs/
+*.wav
+*.mp3
+*.pth
+*.pt
+*.ckpt
+models/
+__pycache__/
+.venv/
+*.pyc
+.ipynb_checkpoints/
+.DS_Store
