@@ -24,11 +24,16 @@ _generator = None
 _detector = None
 
 
+def _device():
+    return "cuda" if torch.cuda.is_available() else "cpu"
+
+
 def _models():
+    """Load the AudioSeal generator and detector once, on the same device as the cloning model."""
     global _generator, _detector
     if _generator is None:
-        _generator = AudioSeal.load_generator("audioseal_wm_16bits").eval()
-        _detector = AudioSeal.load_detector("audioseal_detector_16bits").eval()
+        _generator = AudioSeal.load_generator("audioseal_wm_16bits").eval().to(_device())
+        _detector = AudioSeal.load_detector("audioseal_detector_16bits").eval().to(_device())
     return _generator, _detector
 
 
@@ -49,9 +54,9 @@ def embed(y, sr):
     full sample rate.
     """
     gen, _ = _models()
-    x16 = torch.from_numpy(_to_16k(y, sr)).view(1, 1, -1)
+    x16 = torch.from_numpy(_to_16k(y, sr)).view(1, 1, -1).to(_device())
     with torch.no_grad():
-        wm16 = gen.get_watermark(x16, message=_bits(PROJECT_ID)).squeeze().numpy()
+        wm16 = gen.get_watermark(x16, message=_bits(PROJECT_ID).to(_device())).squeeze().cpu().numpy()
     wm = wm16 if sr == MODEL_SR else librosa.resample(wm16, orig_sr=MODEL_SR, target_sr=sr)
     n = min(len(y), len(wm))
     out = np.asarray(y, dtype=np.float32).copy()
@@ -62,10 +67,10 @@ def embed(y, sr):
 def detect(y, sr):
     """Probability that y carries the watermark, and whether the 16-bit ID matches this studio."""
     _, det = _models()
-    x16 = torch.from_numpy(_to_16k(y, sr)).view(1, 1, -1)
+    x16 = torch.from_numpy(_to_16k(y, sr)).view(1, 1, -1).to(_device())
     with torch.no_grad():
         prob, msg = det.detect_watermark(x16)
-    bits = msg.squeeze().int().tolist()
+    bits = msg.squeeze().int().cpu().tolist()
     value = sum(b << (15 - i) for i, b in enumerate(bits))
     return float(prob), value == PROJECT_ID
 

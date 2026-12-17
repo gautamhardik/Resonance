@@ -12,10 +12,12 @@ torchaudio==2.8.0
 coqui-tts==0.28.0     # XTTS-v2 (model licence: CPML, non-commercial)
 transformers>=4.57,<5 # XTTS generation breaks with transformers 5.x
 six
-gradio==6.33.1
+gradio==6.17.3       # newest Gradio compatible with transformers<5 (huggingface-hub<1)
 noisereduce==3.0.3
 speechbrain==1.1.2
 faster-whisper==1.2.1
 jiwer==4.0.0
 audioseal==0.2.1     # Week 4 watermark (MIT, weights included)
 # OpenVoice V2 runs only in its own Python 3.10 environment: see week2/kaggle_openvoice
+# Development
+pytest

@@ -13,3 +13,9 @@ __pycache__/
 
 # site audio samples are published on purpose
 !site/assets/audio/*.wav
+
+# runtime folders
+.studio_outputs/
+pretrained_models/
+.ruff_cache/
+*.egg-info/
