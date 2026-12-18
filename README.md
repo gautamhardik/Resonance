@@ -20,10 +20,10 @@ Tinkering Lab Winter Projects 2026 · Hardik Gautam
 - **Gap closed:** where that sits between a different person (0%) and the speaker's own recordings (100%).
 - **Reference length:** going from 3 s to 6 s helps XTTS-v2 (+0.034, 95% CI +0.023 to +0.045); from 6 s to 10 s there is no measurable difference.
 - **OpenVoice V2 settings:** tuning (2 embedding methods × 4 `tau` values) moves it by less than 0.01, so the gap is due to its method (it changes timbre only), not its settings.
-- **Chatterbox** (Resemble AI, MIT per its package metadata) scores higher than XTTS-v2 on every speaker: +0.110 (95% CI +0.095 to +0.124), paired over the same sentences. The studio still uses XTTS-v2; switching is an open decision ([experiments/README.md](experiments/README.md)).
+- **Chatterbox** (Resemble AI, MIT per its package metadata) scores higher than XTTS-v2 on every speaker: +0.110 (95% CI +0.095 to +0.124), paired over the same sentences. Its lead holds on the accented speakers (+0.124) and on noisy voice samples (+0.08 to +0.11). The studio still uses XTTS-v2; switching is an open decision ([experiments/README.md](experiments/README.md)).
 - **XTTS-v2 settings:** 7 alternatives to the published generation settings (temperature, top_p, repetition penalty) were tried on separate tuning sentences. None did measurably better, so the defaults stay.
-- **Noisy recordings:** noise and echo in the voice sample lower similarity by 0.06–0.20 (white noise at 10 dB is worst). The studio's noise reduction helps only with steady hiss and makes babble and echo worse.
-- **Accents:** on three non-US speakers (Indian, Scottish, Canadian English), XTTS-v2 scores 0.435 at 10 s overall, close to the US set, but per speaker it ranges from 0.363 (Indian English) to 0.537 (Canadian). Only one speaker per accent.
+- **Noisy recordings:** noise and echo in the voice sample lower similarity by 0.06–0.20 (white noise at 10 dB is worst). The studio's noise reduction helps XTTS-v2 only with steady hiss and makes babble and echo worse; for Chatterbox it makes every case worse.
+- **Accents:** on three non-US speakers (Indian, Scottish, Canadian English), XTTS-v2 scores 0.435 at 10 s overall, close to the US set, but per speaker it ranges from 0.363 (Indian English) to 0.537 (Canadian). Chatterbox scores 0.559, with ksp at 0.621. Only one speaker per accent.
 - **The watermark:** 0 of 4,528 real recordings were falsely flagged. It survives resampling, MP3, Opus and light noise, but **not** heavier noise, short crops or speed changes. Treat it as a signal, not proof.
 - **Full table and method:** [week2/README.md](week2/README.md). Generated tables are in `figures/results_table.md`.
 
@@ -35,7 +35,7 @@ Tinkering Lab Winter Projects 2026 · Hardik Gautam
 | `scripts/` | `dataset_quality.py`: per-clip quality report for the dataset |
 | `week2/` | `build_eval_set.py` (references and held-out test sentences); Kaggle notebooks for XTTS-v2 and OpenVoice V2 (pinned) |
 | `week3/` | `score.py`, `compare.py` (table, CIs, chart), `studio.py` (starts the app) |
-| `experiments/` | Model checks: XTTS-v2 settings grid, Chatterbox benchmark, noisy references (Kaggle notebooks, `make_noisy_refs.py`, `compare_variants.py`) |
+| `experiments/` | Model checks: XTTS-v2 settings grid, Chatterbox benchmark (US, accented, noisy), noisy references (Kaggle notebooks, `make_noisy_refs.py`, `compare_variants.py`) |
 | `week4/` | `evaluate_watermark.py` (false alarms, robustness), `build_site_assets.py` (site samples, and page numbers generated from the results) |
 | `site/` | Static showcase page with audio samples |
 | `tests/` | pytest suite; CI in `.github/workflows/tests.yml` (lint, tests, Docker build and smoke test) |

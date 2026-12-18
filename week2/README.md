@@ -59,14 +59,18 @@ The same 30 test sentences, cloned for three non-US speakers from CMU ARCTIC: ks
 | XTTS-v2 | 10 s | 0.435 (0.417–0.453) | 54% | 4.9% |
 | XTTS-v2 | 6 s | 0.426 (0.406–0.444) | 52% | 3.5% |
 | XTTS-v2 | 3 s | 0.408 (0.386–0.429) | 49% | 5.5% |
+| Chatterbox | 10 s | 0.559 (0.544–0.574) | 77% | 4.4% |
+| Chatterbox | 6 s | 0.552 (0.537–0.567) | 76% | 4.2% |
+| Chatterbox | 3 s | 0.535 (0.518–0.552) | 73% | 3.9% |
 
-| Speaker (10 s reference) | Clone held-out similarity | Real same-speaker similarity |
-| :--- | ---: | ---: |
-| jmk (Canadian) | 0.537 | 0.688 |
-| awb (Scottish) | 0.405 | 0.617 |
-| ksp (Indian) | 0.363 | 0.746 |
+| Speaker (10 s reference) | XTTS-v2 | Chatterbox | Real same-speaker similarity |
+| :--- | ---: | ---: | ---: |
+| jmk (Canadian) | 0.537 | 0.558 | 0.688 |
+| awb (Scottish) | 0.405 | 0.497 | 0.617 |
+| ksp (Indian) | 0.363 | 0.621 | 0.746 |
 
-- **Overall similarity is close to the US set** (0.435 against 0.443 at 10 s), but it varies by speaker: the Canadian voice is cloned best and the Indian English voice worst, even though ksp's own recordings are the most consistent.
+- **XTTS-v2's overall similarity is close to the US set** (0.435 against 0.443 at 10 s), but it varies by speaker: the Canadian voice is cloned best and the Indian English voice worst, even though ksp's own recordings are the most consistent.
+- **Chatterbox is higher for all three speakers** (+0.124 at 10 s, 95% CI +0.100 to +0.147, paired by sentence). Its largest gain is on ksp (0.363 → 0.621), so XTTS-v2's weakness on Indian English is not shared by every model.
 - **The two "gap closed" figures are not directly comparable:** the different-speaker baseline here (0.142) comes from only 3 speakers.
 - **Word error rate is higher for everyone, real recordings included** (3.9% against 1.3%); much of it is ksp, where the English-only transcriber also struggles with the real recordings (7.4%).
 - **Only 3 speakers,** one per accent, so this is a spot check, not a measure of accent bias.

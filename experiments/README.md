@@ -1,8 +1,8 @@
 # Model checks: generation settings, a newer model, noisy references
 
-Three questions about the chosen model, XTTS-v2, each answered with the same scoring as the main
+Four questions about the chosen model, XTTS-v2, each answered with the same scoring as the main
 comparison (`week3/score.py`: held-out ECAPA speaker similarity and Whisper word error rate,
-95% bootstrap intervals). All runs use the four CMU ARCTIC speakers (bdl, clb, rms, slt).
+95% bootstrap intervals). Runs use the four US CMU ARCTIC speakers (bdl, clb, rms, slt), and section 4 adds the three accented speakers.
 Clips are paired: the same sentence, speaker and random seed (`1000 + sentence index`) in every
 variant, so differences are measured clip by clip.
 
@@ -52,8 +52,8 @@ Version `chatterbox-tts` 0.1.7 was run with its default settings.
 - **Watermark:** Chatterbox always adds Resemble's Perth watermark to its output.
 - **Install:** it pins `torch==2.6.0`, `numpy<2` and `transformers==5.2.0`, which clash with this project's
   XTTS-v2 environment. On Kaggle it ran in its own Python 3.11 environment.
-- **Limits:** one metric (ECAPA similarity), no listening test, US English studio speech only,
-  one seed per clip.
+- **Limits:** one metric (ECAPA similarity), no listening test, one seed per clip. Accented and
+  noisy speech are covered in section 4.
 - **The studio still uses XTTS-v2.** Switching is a decision for the project owner: it means a new
   environment, re-running the watermark tests, and re-checking the consent threshold.
 
@@ -83,11 +83,56 @@ Version `chatterbox-tts` 0.1.7 was run with its default settings.
   The studio's checkbox is off by default, and its label now says so.
 - Full table: [xtts_noisy_references.md](../figures/experiments/xtts_noisy_references.md).
 
+## 4. Does Chatterbox's lead hold on accents and noise?
+**Yes, with one exception: after noise reduction, the two models are level.**
+The same accented and noisy sets were run through Chatterbox (`kaggle_chatterbox_accent_noisy/`).
+Every clip is paired with its XTTS-v2 clip: same sentence, speaker and seed.
+
+**Accented speakers:** ksp (Indian English), awb (Scottish), jmk (Canadian); 30 sentences.
+The same-speaker level is 0.684 and the different-speaker level 0.142.
+
+| Reference | Chatterbox | XTTS-v2 | Paired difference (95% CI) |
+| :--- | :--- | :--- | :--- |
+| 10 s | 0.559 (0.544–0.574), 77% of the gap, WER 4.4% | 0.435 (0.417–0.453), 54%, WER 4.9% | +0.124 (+0.100 to +0.147) |
+| 6 s | 0.552 | 0.426 | +0.126 (+0.103 to +0.151) |
+| 3 s | 0.535 | 0.408 | +0.127 (+0.099 to +0.156) |
+
+- **By speaker at 10 s:** Chatterbox is higher for all three. The gap is largest for ksp.
+
+| Speaker | Chatterbox | XTTS-v2 |
+| :--- | ---: | ---: |
+| ksp (Indian English) | 0.621 | 0.363 |
+| awb (Scottish) | 0.497 | 0.405 |
+| jmk (Canadian) | 0.558 | 0.537 |
+
+- **Caveat:** one speaker per accent.
+- **Table:** [figures/accent/results_table.md](../figures/accent/results_table.md).
+
+**Noisy references:** 4 US speakers, 10 s references.
+
+| Reference | XTTS-v2 | Chatterbox | Difference (95% CI) |
+| :--- | ---: | ---: | :--- |
+| Clean | 0.445 | 0.549 | +0.104 (+0.089 to +0.118) |
+| White noise 20 dB | 0.364 | 0.463 | +0.099 (+0.082 to +0.116) |
+| White noise 10 dB | 0.242 | 0.321 | +0.079 (+0.058 to +0.100) |
+| Babble 10 dB | 0.362 | 0.471 | +0.109 (+0.092 to +0.125) |
+| Reverb | 0.388 | 0.465 | +0.078 (+0.061 to +0.095) |
+| White 10 dB + noise reduction | 0.276 | 0.270 | −0.006 (−0.025 to +0.013) |
+| Babble 10 dB + noise reduction | 0.309 | 0.284 | −0.025 (−0.043 to −0.007) |
+| Reverb + noise reduction | 0.302 | 0.306 | +0.004 (−0.012 to +0.020) |
+
+- **Without noise reduction:** Chatterbox stays ahead under every kind of noise. Its word error
+  rate under noise is also lower (1.9–4.0% vs 4.0–8.3%).
+- **With noise reduction:** the two models are level, and noise reduction makes Chatterbox worse in
+  all three cases. For Chatterbox, noise reduction should not be offered at all.
+- **Tables:** [noisy_xtts_vs_chatterbox.md](../figures/experiments/noisy_xtts_vs_chatterbox.md),
+  [chatterbox_noisy_references.md](../figures/experiments/chatterbox_noisy_references.md).
+
 ## Reproduce
 ```
 python week2/build_eval_set.py <cmu_arctic_dir> <eval_set_dev> --dev    # tuning sentences
 python experiments/make_noisy_refs.py <eval_set_v2> <cmu_arctic_dir> <noisy_refs>
-# GPU (Kaggle): experiments/kaggle_xtts_settings/, experiments/kaggle_chatterbox/
+# GPU (Kaggle): experiments/kaggle_xtts_settings/, kaggle_chatterbox/, kaggle_chatterbox_accent_noisy/
 python week3/score.py <eval_set> <outputs>/<variant> <variant> <scores_dir>/<variant>.csv
 python experiments/compare_variants.py <scores_dir> default <out.md> --choose   # tuning set
 python experiments/compare_variants.py <scores_dir> clean <out.md>             # noisy references
