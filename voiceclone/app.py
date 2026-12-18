@@ -126,7 +126,7 @@ def create_app():
                 with gr.Column():
                     ref_in = gr.Audio(sources=["upload", "microphone"], type="filepath", label="Voice sample (3–15 s of speech)")
                     text_in = gr.Textbox(label=f"Text to speak (up to {MAX_TEXT_CHARS} characters)", lines=3, max_length=MAX_TEXT_CHARS)
-                    denoise_in = gr.Checkbox(label="Reduce background noise (only for noisy recordings: it can remove parts of clean speech)", value=False)
+                    denoise_in = gr.Checkbox(label="Reduce background noise (only for steady hiss: in tests it made babble and room echo worse)", value=False)
                     lang_in = gr.Dropdown(list(XTTS_LANGUAGES), value="English", label="Language of the text (quality was measured for English only)")
                     consent_in = gr.Checkbox(label="I have the speaker's permission to clone this voice", value=False)
                     challenge = gr.State(None)

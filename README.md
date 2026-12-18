@@ -1,8 +1,8 @@
 # Voice Cloning & Speech Synthesis Studio
 
 Give it a few seconds of someone's voice and any text, and it speaks the text in that voice.
-This project compares two open-source zero-shot voice-cloning models on four CMU ARCTIC speakers,
-measures how close the clones get, wraps the better model in a web studio, and marks every clone
+This project compares open-source zero-shot voice-cloning models on four CMU ARCTIC speakers,
+measures how close the clones get, wraps XTTS-v2 in a web studio, and marks every clone
 with an inaudible watermark.
 
 Tinkering Lab Winter Projects 2026 · Hardik Gautam
@@ -11,7 +11,8 @@ Tinkering Lab Winter Projects 2026 · Hardik Gautam
 | System | Speaker similarity (95% CI) | Gap closed | Word error rate |
 | :--- | :--- | ---: | ---: |
 | Real recording, same speaker | 0.684 | 100% | 1.3% |
-| **XTTS-v2** (10 s reference) | **0.443 (0.427–0.457)** | **59%** | 2.8% |
+| Chatterbox (10 s reference, tested after the studio was built) | 0.552 (0.540–0.566) | 78% | 2.5% |
+| **XTTS-v2** (10 s reference, used in the studio) | **0.443 (0.427–0.457)** | **59%** | 2.8% |
 | OpenVoice V2 (10 s reference, best of 8 settings) | 0.225 (0.209–0.241) | 23% | 4.5% |
 | Real recording, different speaker | 0.089 | 0% | — |
 
@@ -19,6 +20,9 @@ Tinkering Lab Winter Projects 2026 · Hardik Gautam
 - **Gap closed:** where that sits between a different person (0%) and the speaker's own recordings (100%).
 - **Reference length:** going from 3 s to 6 s helps XTTS-v2 (+0.034, 95% CI +0.023 to +0.045); from 6 s to 10 s there is no measurable difference.
 - **OpenVoice V2 settings:** tuning (2 embedding methods × 4 `tau` values) moves it by less than 0.01, so the gap is due to its method (it changes timbre only), not its settings.
+- **Chatterbox** (Resemble AI, MIT per its package metadata) scores higher than XTTS-v2 on every speaker: +0.110 (95% CI +0.095 to +0.124), paired over the same sentences. The studio still uses XTTS-v2; switching is an open decision ([experiments/README.md](experiments/README.md)).
+- **XTTS-v2 settings:** 7 alternatives to the published generation settings (temperature, top_p, repetition penalty) were tried on separate tuning sentences. None did measurably better, so the defaults stay.
+- **Noisy recordings:** noise and echo in the voice sample lower similarity by 0.06–0.20 (white noise at 10 dB is worst). The studio's noise reduction helps only with steady hiss and makes babble and echo worse.
 - **Accents:** on three non-US speakers (Indian, Scottish, Canadian English), XTTS-v2 scores 0.435 at 10 s overall, close to the US set, but per speaker it ranges from 0.363 (Indian English) to 0.537 (Canadian). Only one speaker per accent.
 - **The watermark:** 0 of 4,528 real recordings were falsely flagged. It survives resampling, MP3, Opus and light noise, but **not** heavier noise, short crops or speed changes. Treat it as a signal, not proof.
 - **Full table and method:** [week2/README.md](week2/README.md). Generated tables are in `figures/results_table.md`.
@@ -31,6 +35,7 @@ Tinkering Lab Winter Projects 2026 · Hardik Gautam
 | `scripts/` | `dataset_quality.py`: per-clip quality report for the dataset |
 | `week2/` | `build_eval_set.py` (references and held-out test sentences); Kaggle notebooks for XTTS-v2 and OpenVoice V2 (pinned) |
 | `week3/` | `score.py`, `compare.py` (table, CIs, chart), `studio.py` (starts the app) |
+| `experiments/` | Model checks: XTTS-v2 settings grid, Chatterbox benchmark, noisy references (Kaggle notebooks, `make_noisy_refs.py`, `compare_variants.py`) |
 | `week4/` | `evaluate_watermark.py` (false alarms, robustness), `build_site_assets.py` (site samples, and page numbers generated from the results) |
 | `site/` | Static showcase page with audio samples |
 | `tests/` | pytest suite; CI in `.github/workflows/tests.yml` (lint, tests, Docker build and smoke test) |
@@ -67,7 +72,7 @@ The evaluation set used by the Kaggle notebooks is the Kaggle dataset `hardikgau
 
 ## Credits
 Borrowed (not this project's own work):
-- **Cloning models:** XTTS-v2 (Coqui, [Coqui Public Model License](https://coqui.ai/cpml): non-commercial use of the model and its outputs), OpenVoice V2 and MeloTTS (MyShell, MIT).
+- **Cloning models:** XTTS-v2 (Coqui, [Coqui Public Model License](https://coqui.ai/cpml): non-commercial use of the model and its outputs), OpenVoice V2 and MeloTTS (MyShell, MIT), Chatterbox (Resemble AI, MIT per package metadata; benchmark only).
 - **Watermark:** AudioSeal (Meta, MIT).
 - **Speaker similarity:** SpeechBrain ECAPA.
 - **Transcription:** faster-whisper.

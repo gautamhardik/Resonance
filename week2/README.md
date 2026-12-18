@@ -21,10 +21,15 @@
 | XTTS-v2 | 10 s | 0.443 (0.427–0.457) | 59% | 2.8% |
 | XTTS-v2 | 6 s | 0.442 (0.429–0.455) | 59% | 2.3% |
 | XTTS-v2 | 3 s | 0.408 (0.391–0.424) | 54% | 2.4% |
+| Chatterbox | 10 s | 0.552 (0.540–0.566) | 78% | 2.5% |
+| Chatterbox | 6 s | 0.547 (0.534–0.560) | 77% | 1.8% |
+| Chatterbox | 3 s | 0.521 (0.508–0.534) | 73% | 2.4% |
 | OpenVoice V2 | 10 s | 0.225 (0.209–0.241) | 23% | 4.5% |
 | OpenVoice V2 | 6 s | 0.220 (0.204–0.236) | 22% | 4.8% |
 | OpenVoice V2 | 3 s | 0.221 (0.204–0.236) | 22% | 4.5% |
 | MeloTTS base voice (no cloning) | — | 0.067 (0.056–0.077) | -4% | 3.2% |
+
+Chatterbox (Resemble AI) was added after the studio was built; see [experiments/README.md](../experiments/README.md) for the paired comparison, the XTTS-v2 settings grid and the noisy-reference test.
 
 **How to read it.**
 - **Held-out similarity:** the cosine between ECAPA speaker embeddings of a clip and of the same speaker's real recordings of the *other* 29 test sentences. The model never heard these, so this measures the voice, not copying of the reference.
@@ -76,6 +81,7 @@ The same 30 test sentences, cloned for three non-US speakers from CMU ARCTIC: ks
 | :--- | ---: | ---: | ---: |
 | XTTS-v2 | 43.0 s | 1.5 s | 0.45 |
 | OpenVoice V2 (MeloTTS + converter) | 5.6 s | 0.9 s | 0.33 |
+| Chatterbox (Kaggle GPU, type not logged; 360 clips) | not logged | 3.6 s (3.1 s of audio) | 1.16 (median) |
 
 ## Problems met and fixed (OpenVoice)
 | Problem | Fix |
