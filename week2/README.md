@@ -29,7 +29,7 @@
 | OpenVoice V2 | 3 s | 0.221 (0.204–0.236) | 22% | 4.5% |
 | MeloTTS base voice (no cloning) | — | 0.067 (0.056–0.077) | -4% | 3.2% |
 
-Chatterbox (Resemble AI) was added after the studio was built; see [experiments/README.md](../experiments/README.md) for the paired comparison, the XTTS-v2 settings grid and the noisy-reference test.
+Chatterbox (Resemble AI) was added after the studio was first built, scored higher, and is now the studio's model; see [experiments/README.md](../experiments/README.md) for the paired comparison, the XTTS-v2 settings grid and the noisy-reference test.
 
 **How to read it.**
 - **Held-out similarity:** the cosine between ECAPA speaker embeddings of a clip and of the same speaker's real recordings of the *other* 29 test sentences. The model never heard these, so this measures the voice, not copying of the reference.

@@ -95,7 +95,7 @@ def create_api(api_keys=None, clone_limit=None, max_waiting=None):
     max_waiting = max_waiting or int(os.environ.get("VOICECLONE_MAX_WAITING", "4"))
 
     app = FastAPI(title="Voice Cloning Studio API", version="0.5.0",
-                  description="Zero-shot voice cloning (XTTS-v2, non-commercial CPML licence) with spoken consent and an AI watermark.")
+                  description="Zero-shot voice cloning (Chatterbox, MIT licence; English) with spoken consent and an AI watermark.")
     app.state.challenges = ChallengeStore()
     app.state.clone_limiter = RateLimiter(clone_limit, 3600)
     app.state.light_limiter = RateLimiter(120, 60)
@@ -146,8 +146,7 @@ def create_api(api_keys=None, clone_limit=None, max_waiting=None):
     @app.post("/v1/clone", response_class=FileResponse,
               responses={200: {"content": {"audio/wav": {}}, "description": "Watermarked clone"}})
     async def clone(reference: UploadFile = File(...), consent_recording: UploadFile = File(...),  # noqa: B008
-                    challenge_id: str = Form(...), text: str = Form(...), language: str = Form("English"),
-                    denoise: bool = Form(False)):
+                    challenge_id: str = Form(...), text: str = Form(...), language: str = Form("English")):
         text = service.check_text(text, language)
         challenge = app.state.challenges.take(challenge_id)
         if challenge is None:
@@ -164,7 +163,7 @@ def create_api(api_keys=None, clone_limit=None, max_waiting=None):
 
                 def work():
                     with app.state.model_lock:            # one clone at a time per process
-                        ref = service.load_reference(ref_path, denoise=denoise)
+                        ref = service.load_reference(ref_path)
                         spoken = service.check_consent(consent_path, ref, *challenge)
                         return service.clone_voice(ref, text, language), spoken
                 result, spoken = await run_in_threadpool(work)
@@ -177,7 +176,7 @@ def create_api(api_keys=None, clone_limit=None, max_waiting=None):
         return FileResponse(result.path, media_type="audio/wav", filename="clone.wav", headers={
             "X-Voice-Match": result.band, "X-Similarity": f"{result.similarity:.3f}",
             "X-Consent-Similarity": f"{spoken.similarity:.3f}", "X-Generation-Seconds": f"{result.seconds:.1f}",
-            "X-License": service.CPML_URL})
+            "X-License": service.MODEL_LICENSE_URL})
 
     @app.post("/v1/detect")
     async def detect(file: UploadFile = File(...)):  # noqa: B008

@@ -46,16 +46,16 @@ Version `chatterbox-tts` 0.1.7 was run with its default settings.
 
 - **Word error rates** are similar.
 - **Speed:** on a Kaggle GPU (type not logged), 3.6 s per clip on average for 3.1 s of audio, so roughly real time.
-- **Licence:** the package is MIT according to its PyPI metadata, unlike XTTS-v2 (CPML, non-commercial).
-  This answers the commercial-use question in `docs/AUDIT.md` §5, subject to checking the model
-  weights' own terms.
+- **Licence:** MIT for the code (repository LICENSE) and the weights (Hugging Face model card
+  `ResembleAI/chatterbox`), unlike XTTS-v2 (CPML, non-commercial).
 - **Watermark:** Chatterbox always adds Resemble's Perth watermark to its output.
-- **Install:** it pins `torch==2.6.0`, `numpy<2` and `transformers==5.2.0`, which clash with this project's
-  XTTS-v2 environment. On Kaggle it ran in its own Python 3.11 environment.
+- **Install:** it pins `torch==2.6.0`, `numpy<2`, `transformers==5.2.0` and `gradio==6.8.0`. The project's
+  requirements now follow these pins (XTTS-v2 needed transformers < 5, so the two cannot share one environment).
 - **Limits:** one metric (ECAPA similarity), no listening test, one seed per clip. Accented and
   noisy speech are covered in section 4.
-- **The studio still uses XTTS-v2.** Switching is a decision for the project owner: it means a new
-  environment, re-running the watermark tests, and re-checking the consent threshold.
+- **Decision: the studio now uses Chatterbox** (English only, default settings, no noise reduction).
+  The watermark robustness test was re-run on Chatterbox clips; the consent threshold comes from real
+  recordings only, so it did not change.
 
 ## 3. What happens with noisy recordings?
 **Quality drops sharply, and the studio's noise reduction helps only with steady hiss.**

@@ -1,9 +1,8 @@
 # Voice Cloning Studio: HTTP API (default) or Gradio studio, CPU.
 #   docker build -t voiceclone .
-#   docker run -p 8000:8000 -e COQUI_TOS_AGREED=1 -v voiceclone-models:/home/app/.cache voiceclone
-#   docker run -p 7860:7860 -e COQUI_TOS_AGREED=1 -e STUDIO_HOST=0.0.0.0 -v voiceclone-models:/home/app/.cache voiceclone python week3/studio.py
-# COQUI_TOS_AGREED=1 means you accept the XTTS-v2 licence (CPML, non-commercial: https://coqui.ai/cpml).
-# Models (about 2 GB) download on first use into the mounted cache volume.
+#   docker run -p 8000:8000 -v voiceclone-models:/home/app/.cache voiceclone
+#   docker run -p 7860:7860 -e STUDIO_HOST=0.0.0.0 -v voiceclone-models:/home/app/.cache voiceclone python week3/studio.py
+# Cloning model: Chatterbox (Resemble AI, MIT licence). Models download on first use into the mounted cache volume.
 FROM python:3.11-slim
 
 RUN apt-get update && apt-get install -y --no-install-recommends libsndfile1 \
@@ -24,7 +23,6 @@ USER app
 ENV PYTHONUNBUFFERED=1 \
     TORCHDYNAMO_DISABLE=1 \
     HF_HOME=/home/app/.cache/huggingface \
-    TTS_HOME=/home/app/.cache \
     ECAPA_DIR=/home/app/.cache/ecapa \
     STUDIO_WORK_DIR=/tmp/voiceclone
 EXPOSE 8000 7860

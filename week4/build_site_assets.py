@@ -69,7 +69,7 @@ def render(results_csv, scores_dir, site_dir):
     n_sent = real.id.nunique()
     x = t[(t.model == "xtts_v2")].set_index("ref_s")
     o = t[(t.model == "openvoice_v2")].set_index("ref_s")
-    rob = pd.read_csv(scores_dir / "watermark_robustness.csv")
+    rob = pd.read_csv(scores_dir / "watermark_robustness_chatterbox.csv")  # clones from the studio's model
     fa = pd.read_csv(scores_dir / "watermark_false_alarms.csv")
     n_clones = rob["clip"].nunique()
     unchanged = rob[rob["edit"] == "unchanged"]
@@ -105,9 +105,9 @@ def render(results_csv, scores_dir, site_dir):
         return f"from {a} to {b} seconds of reference: {m:+.3f} (95% CI {lo:+.3f} to {hi:+.3f}), {verdict}"
     c = t[t["model"] == "chatterbox"].set_index("ref_s")
     chatterbox_text = "" if c.empty else (
-        f"Chatterbox (Resemble AI, MIT licence), tested after the studio was built, scores higher still: "
+        f"Chatterbox (Resemble AI, MIT licence), tested after the first version of the studio, scores higher still: "
         f"{c.loc[10, 'sim_heldout']:.3f} at 10 s ({c.loc[10, 'gap_closed']:.0f}% of the gap), higher than XTTS-v2 for all four speakers. "
-        "The studio still uses XTTS-v2; switching is an open decision. ")
+        "The studio now uses Chatterbox. ")
     results_intro = f'''<p>4 speakers × {n_sent} held-out sentences × 3 reference lengths per model. <b>Speaker similarity</b> is the cosine between ECAPA speaker embeddings of the clone and of the speaker's real recordings of <i>other</i> sentences, which the model never heard. <b>Gap closed</b> places it between a different speaker (0%) and the speaker's own recordings (100%). <b>Word error rate</b> compares a Whisper transcript with the text (pooled over all words).</p>
 <figure><img src="assets/model_comparison.png" alt="Held-out speaker similarity with 95% confidence intervals, and word error rate, by reference length"><figcaption>Left: similarity to held-out real recordings, with 95% bootstrap confidence intervals and the same-speaker and different-speaker levels. Right: word error rate.</figcaption></figure>
 <table>
@@ -131,7 +131,7 @@ def render(results_csv, scores_dir, site_dir):
         wm_rows.append(f'<tr><td>{name.replace("_", " ")}</td><td class="n">{int((g.p_marked > 0.5).sum())} / {len(g)}</td>'
                        f'<td class="n">{int(((g.p_marked > 0.5) & g.id_ok).sum())} / {len(g)}</td><td class="n">{int((g.p_plain > 0.5).sum())} / {len(g)}</td></tr>')
     wm = f'''<table>
-  <thead><tr><th>Edit ({n_clones} XTTS-v2 clones)</th><th class="n">Detected</th><th class="n">ID read correctly</th><th class="n">False alarms on unmarked copy</th></tr></thead>
+  <thead><tr><th>Edit ({n_clones} Chatterbox clones)</th><th class="n">Detected</th><th class="n">ID read correctly</th><th class="n">False alarms on unmarked copy</th></tr></thead>
   <tbody>
     {chr(10).join("    " + r for r in wm_rows).strip()}
   </tbody>
