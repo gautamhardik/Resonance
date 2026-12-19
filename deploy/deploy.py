@@ -1,11 +1,13 @@
 """Assemble the two deployments from the repository.
 
+    python deploy/deploy.py vercel showcase            -> deploy_out/vercel (static page, no model server: examples only)
     python deploy/deploy.py vercel <model-server-url>   -> deploy_out/vercel (static page; then: vercel deploy deploy_out/vercel --prod)
     python deploy/deploy.py space                      -> deploy_out/space  (then: hf upload <user>/<space> deploy_out/space . --repo-type space)
 
 The page is voiceclone/webapp with its address meta tag pointing at the model server.
 The Space is the package, the example clips, requirements and deploy/huggingface/*.
 """
+import json
 import shutil
 import sys
 from pathlib import Path
@@ -16,13 +18,31 @@ BUILD = ROOT / "deploy_out"
 
 def vercel(api_url):
     out = BUILD / "vercel"
-    shutil.rmtree(out, ignore_errors=True)
+    for child in (out.iterdir() if out.exists() else []):       # keep .vercel (the link to the Vercel project)
+        if child.name != ".vercel":
+            shutil.rmtree(child) if child.is_dir() else child.unlink()
     shutil.copytree(ROOT / "voiceclone" / "webapp", out / "static")
     html = (out / "static" / "index.html").read_text(encoding="utf-8")
     tag = '<meta name="voiceclone-api" content="">'
     assert tag in html
     (out / "index.html").write_text(html.replace(tag, f'<meta name="voiceclone-api" content="{api_url.rstrip("/")}">'), encoding="utf-8")
     (out / "static" / "index.html").unlink()
+    if api_url == "showcase":                     # no server: ship the example clips and a fixed config
+        sys.path.insert(0, str(ROOT))
+        from voiceclone import web
+        audio = ROOT / "site" / "assets" / "audio"
+        (out / "static" / "samples").mkdir(parents=True)
+        cfg = {"max_text_chars": 400, "require_spoken_consent": False, "samples": [], "pairs": [], "model": "Chatterbox",
+               "license_url": "https://github.com/resemble-ai/chatterbox/blob/master/LICENSE", "scale": {"same": 0.679, "different": 0.092},
+               "models_loaded": False}
+        for s, label in web.SAMPLES.items():
+            names = [f"{s}_reference.mp3", f"{s}_real.mp3", f"{s}_chatterbox.mp3"]
+            if all((audio / n).exists() for n in names):
+                for n in names:
+                    shutil.copy(audio / n, out / "static" / "samples" / n)
+                cfg["samples"].append({"id": s, "label": label, "url": f"/static/samples/{s}_reference.mp3"})
+                cfg["pairs"].append({"id": s, "label": label, "real": f"/static/samples/{s}_real.mp3", "clone": f"/static/samples/{s}_chatterbox.mp3"})
+        (out / "static" / "showcase.json").write_text(json.dumps(cfg, indent=1), encoding="utf-8")
     (out / "vercel.json").write_text('{\n  "cleanUrls": true,\n  "headers": [{"source": "/static/(.*)", "headers": [{"key": "Cache-Control", "value": "public, max-age=3600"}]}]\n}\n', encoding="utf-8")
     return out
 

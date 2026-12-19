@@ -7,8 +7,16 @@ const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const root = document.documentElement;
 // When the page is hosted apart from the model server, every /web/ address goes to that server.
-const API_BASE = (document.querySelector('meta[name="voiceclone-api"]')?.content || "").replace(/\/$/, "");
-const remote = (url) => (url && url.startsWith("/web/") ? API_BASE + url : url);
+const API_SETTING = (document.querySelector('meta[name="voiceclone-api"]')?.content || "").replace(/\/$/, "");
+// "showcase": a static copy of the page (e.g. on Vercel) with no model server; examples come from /static/samples.
+const SHOWCASE = API_SETTING === "showcase";
+const API_BASE = SHOWCASE ? "" : API_SETTING;
+const SHOWCASE_NOTE = "This online version is a showcase. Cloning and the detector run on the local studio (python week3/studio.py); the demo video shows them live.";
+const remote = (url) => {
+  if (!url) return url;
+  if (SHOWCASE && url.startsWith("/web/samples/")) return url.replace("/web/samples/", "/static/samples/");
+  return url.startsWith("/web/") ? API_BASE + url : url;
+};
 let ICE = "#7fe3ff", EMBER = "#ff8a4c";       // the two voice colours; a theme may change them
 
 // ---------------------------------------------------------------- stage (3D) ----
@@ -41,6 +49,10 @@ async function bootStage() {
 // ---------------------------------------------------------------- helpers ----
 async function api(path, options) {
   let res;
+  if (SHOWCASE) {
+    if (path !== "/web/api/config") throw new Error(SHOWCASE_NOTE);
+    path = "/static/showcase.json";
+  }
   try { res = await fetch(remote(path), options); } catch {
     throw new Error(API_BASE ? "The voice model server is not reachable. It may be waking up: try again in a minute." : "The studio server is not reachable. Check that it is still running.");
   }
@@ -462,6 +474,17 @@ function wireEvidence() {
   }));
 }
 
+function markShowcase() {
+  // A visible note in the studio and the detector, so visitors know why nothing is cloned here.
+  for (const sel of ["#console", ".detector"]) {
+    const box = $(sel); if (!box) continue;
+    const note = document.createElement("p");
+    note.className = "showcase-note";
+    note.innerHTML = `<b>Showcase</b><span>${SHOWCASE_NOTE}</span>`;
+    box.prepend(note);
+  }
+}
+
 function wireDetector() {
   const box = $(".detector");
   const check = async (file) => {
@@ -602,6 +625,7 @@ async function boot() {
   } catch (e) { toast(e.message); }
   if (state.config.license_url) $("#licenseLink").href = state.config.license_url;
   wireStudio(); wireEvidence(); wireDetector(); wireHeroPlay();
+  if (SHOWCASE) markShowcase();
   await stage;
   setTheme(currentTheme());
   await restoreLast();

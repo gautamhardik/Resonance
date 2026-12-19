@@ -7,6 +7,8 @@ every clone with an inaudible watermark.
 
 Tinkering Lab Winter Projects 2026 · Hardik Gautam
 
+**Online showcase:** https://voice-cloning-studio-hg.vercel.app: the web app's page with the example voices and the real-versus-clone samples. Cloning and the detector need the model, so they run on the local studio (`python week3/studio.py`); the free hosts tried cannot run a 3 GB model (Vercel's size limit; Hugging Face Docker Spaces now need a paid plan).
+
 ## Results at a glance
 | System | Speaker similarity (95% CI) | Gap closed | Word error rate |
 | :--- | :--- | ---: | ---: |
