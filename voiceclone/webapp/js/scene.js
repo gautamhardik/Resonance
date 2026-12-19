@@ -95,7 +95,7 @@ void main(){ float d = length(gl_PointCoord - .5); float a = smoothstep(.5, 0., 
 // The nebula: a full-screen layer of slow, folded noise. uWarm moves it from ice to ember; uFocus is where the orbs are.
 const NEBULA_VERT = /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 1., 1.); }`;
 const NEBULA_FRAG = /* glsl */ `
-uniform float uTime, uAspect, uWarm, uEnergy, uScroll; uniform vec2 uFocus; varying vec2 vUv;
+uniform float uTime, uAspect, uWarm, uEnergy, uScroll; uniform vec2 uFocus; uniform vec3 uDeep, uA, uMid, uB; varying vec2 vUv;
 float hash(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }   // no sin: exact on every GPU
 float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + vec2(1., 1.)), f.x), f.y); }
@@ -108,9 +108,9 @@ void main(){
   float n = fbm(w * 1.5 + q * 1.9 + vec2(0., t * .5));
   float m = fbm(w * 1.1 - q * 1.6 + 9. + vec2(t * .6, 0.));
   vec2 d = p - uFocus; float glow = exp(-dot(d, d) * 2.2);
-  vec3 ice = vec3(.010, .055, .150), teal = vec3(.003, .075, .085), ember = vec3(.160, .042, .014), deep = vec3(.0028, .0042, .0100);
+  vec3 ice = uA, teal = uMid, ember = uB, deep = uDeep;
   // a base that is lighter towards the top, like a sky, so the page never sits on flat black
-  vec3 col = deep + vec3(.0010, .0032, .0090) * smoothstep(-.7, .7, p.y);
+  vec3 col = deep + (ice * .06 + deep * .5) * smoothstep(-.7, .7, p.y);
   // with a clone present, blue keeps the reference side and orange takes the clone side, so the two do not mix to grey
   float side = smoothstep(-.55, .55, d.x);
   col += ice * smoothstep(.44, .86, n) * (.62 + .8 * glow) * mix(1., 1.25 - 1.05 * side, uWarm);
@@ -119,8 +119,8 @@ void main(){
   // two slow ribbons of light that cross the view
   float r1 = (w.y - .16 - .22 * (fbm(vec2(w.x * .7 + t * 1.6, t)) - .5)) * 3.2;
   float r2 = (w.y + .30 - .26 * (fbm(vec2(w.x * .6 - t * 1.3, t + 7.)) - .5)) * 2.6;
-  col += mix(vec3(.010, .050, .105), mix(vec3(.010, .050, .105), vec3(.110, .036, .016), side), uWarm) * exp(-r1 * r1) * (.4 + .6 * n);
-  col += mix(vec3(.005, .040, .058), mix(vec3(.005, .040, .058), vec3(.080, .022, .020), side), uWarm) * exp(-r2 * r2) * (.3 + .6 * m);
+  col += mix(ice * .7, mix(ice * .7, ember * .7, side), uWarm) * exp(-r1 * r1) * (.4 + .6 * n);
+  col += mix(teal * .7, mix(teal * .7, ember * .5, side), uWarm) * exp(-r2 * r2) * (.3 + .6 * m);
   col += mix(ice, mix(ice, ember, side), uWarm) * glow * (.38 + uEnergy * 1.4);
   col *= 1. - .4 * smoothstep(.32, 1.12, length(p * vec2(.78, 1.)));
   gl_FragColor = vec4(col, 1.);
@@ -265,6 +265,13 @@ class Voice {
     this.analyser = null; this.freq = null; this.wave = null; this.amp = 0;
   }
 
+  setColors(deep, light) {
+    this.uniforms.uColA.value.set(deep); this.uniforms.uColB.value.set(light);
+    this.coreUniforms.uColDeep.value.set(deep); this.coreUniforms.uCol.value.set(light);
+    this.halo.material.color.set(deep); this.moteUniforms.uCol.value.set(light);
+    this.rings.forEach((r) => r.material.color.set(light));
+  }
+
   feed(analyser) {
     this.analyser = analyser;
     if (!analyser) { this.wave = null; return; }
@@ -334,7 +341,8 @@ export function createScene(canvas) {
   const pixelUniforms = [];                                       // every uPixel, so quality changes reach all shaders
 
   // nebula (drawn first, behind everything)
-  const nebulaU = { uTime: { value: 0 }, uAspect: { value: 1 }, uWarm: { value: 0 }, uEnergy: { value: 0 }, uScroll: { value: 0 }, uFocus: { value: new THREE.Vector2() } };
+  const nebulaU = { uTime: { value: 0 }, uAspect: { value: 1 }, uWarm: { value: 0 }, uEnergy: { value: 0 }, uScroll: { value: 0 }, uFocus: { value: new THREE.Vector2() },
+    uDeep: { value: new THREE.Color(0.0028, 0.0042, 0.01) }, uA: { value: new THREE.Color(0.01, 0.055, 0.15) }, uMid: { value: new THREE.Color(0.003, 0.075, 0.085) }, uB: { value: new THREE.Color(0.16, 0.042, 0.014) } };
   const nebula = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: nebulaU, vertexShader: NEBULA_VERT, fragmentShader: NEBULA_FRAG, depthTest: false, depthWrite: false }));
   nebula.frustumCulled = false; nebula.renderOrder = -10; scene.add(nebula);
 
@@ -500,6 +508,20 @@ export function createScene(canvas) {
     setLayout(l) { Object.assign(state.layout, l); },
     setMode(mode) { state.mode = mode; applyMode(); },
     setProgress(p) { state.progress = Math.max(0, Math.min(1, p)); applyMode(); },
+    /** Colours of the whole stage (hex strings): background, the two nebula colours and a third between them, and the orbs. */
+    setPalette(c) {
+      const lin = (hex, k) => new THREE.Color(hex).multiplyScalar(k);
+      const bright = (hex) => { const v = new THREE.Color(hex); return 0.2126 * v.r + 0.7152 * v.g + 0.0722 * v.b; };
+      // deep colours differ a lot in brightness (a blue is dark, a gold is light): level them so no theme washes out
+      const level = (hex, target) => lin(hex, target / Math.max(0.05, bright(hex)));
+      const k = c.lum ?? 1;
+      nebulaU.uDeep.value.copy(lin(c.bg, 0.8)); nebulaU.uA.value.copy(level(c.a, 0.047 * k)); nebulaU.uMid.value.copy(level(c.mid, 0.05 * k)); nebulaU.uB.value.copy(level(c.b, 0.052 * k));
+      scene.background.set(c.bg);
+      ref.setColors(c.refA, c.refB); clone.setColors(c.cloneA, c.cloneB);
+      floorU.uColA.value.set(c.accentA).lerp(new THREE.Color(c.refA), 0.5); floorU.uColB.value.set(c.accentB).lerp(new THREE.Color(c.cloneA), 0.5);
+      streamU.uColA.value.set(c.accentA); streamU.uColB.value.set(c.accentB);
+      wave.material.color.set(c.cloneB);
+    },
     /** How far down the page the reader is, 0 to 1: the dust and the nebula drift with it. */
     setScroll(v) { state.scroll = v; },
     feed(which, analyser) { (which === "clone" ? clone : ref).feed(analyser); },

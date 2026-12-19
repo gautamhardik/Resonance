@@ -1,11 +1,12 @@
 // Page logic: the three-step studio, clone jobs, the result view, the example pairs,
 // the watermark detector, and the scroll choreography of the 3D stage.
 import { analyserFor, drawPeaks, liveWave, peaksOf, record } from "/static/js/audio.js";
+import { THEMES, applyTheme, currentTheme } from "/static/js/themes.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const root = document.documentElement;
-const ICE = "#7fe3ff", EMBER = "#ff8a4c";
+let ICE = "#7fe3ff", EMBER = "#ff8a4c";       // the two voice colours; a theme may change them
 
 // ---------------------------------------------------------------- stage (3D) ----
 // If WebGL is missing the page still works; a stand-in with the same methods is used.
@@ -562,13 +563,36 @@ function wirePage() {
   $$(".rail a").forEach((a) => a.classList.toggle("is-current", a.getAttribute("href") === `#${currentSection}`));
 }
 
+// ---------------------------------------------------------------- colour themes ----
+function setTheme(name) {
+  const t = applyTheme(name, { scene, viz });
+  ICE = t.a; EMBER = t.b;
+  $$("#themes button").forEach((b) => b.classList.toggle("is-current", b.dataset.theme === name));
+  $("#themeName").textContent = t.label;
+  if (state.ref?.peaks) drawPeaks($("#refWave"), state.ref.peaks, ICE, 0);
+  if (state.clonePeaks) drawPeaks($("#cloneWave"), state.clonePeaks, EMBER, 0);
+  if (state.result) drawSpectro();
+}
+function wireThemes() {
+  const box = $("#themes");
+  for (const [id, t] of Object.entries(THEMES)) {
+    const b = document.createElement("button");
+    b.type = "button"; b.dataset.theme = id; b.title = `${t.label}: ${t.note}`; b.setAttribute("aria-label", `${t.label} theme: ${t.note}`);
+    b.style.setProperty("--c1", t.a); b.style.setProperty("--c2", t.b); b.style.setProperty("--c0", t.bg);
+    b.addEventListener("click", () => setTheme(id));
+    box.append(b);
+  }
+}
+
 async function boot() {
-  wirePage();
+  wirePage(); wireThemes();
+  applyTheme(currentTheme());                                   // page colours at once; the stage follows when it is ready
   const stage = bootStage();
   try { state.config = await api("/web/api/config"); } catch (e) { toast(e.message); }
   if (state.config.license_url) $("#licenseLink").href = state.config.license_url;
   wireStudio(); wireEvidence(); wireDetector(); wireHeroPlay();
   await stage;
+  setTheme(currentTheme());
   await restoreLast();
   refreshMode(); updateLayout();
 }

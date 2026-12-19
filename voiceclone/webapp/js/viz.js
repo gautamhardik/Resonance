@@ -2,6 +2,9 @@
 // data as flat heatmaps with the pitch track, and the similarity gauge.
 import * as THREE from "three";
 
+const LINES = { ice: 0x7fe3ff, ember: 0xff8a4c };
+/** Replace the two colour ramps and the frame-line colours (used by the colour themes). */
+export function setPalettes(ramps, lines) { Object.assign(PALETTES, ramps); for (const k in lines) LINES[k] = new THREE.Color(lines[k]).getHex(); }
 const PALETTES = {
   ice: [[0, [2, 4, 12]], [0.3, [10, 40, 110]], [0.6, [30, 130, 235]], [0.82, [127, 227, 255]], [1, [240, 252, 255]]],
   ember: [[0, [10, 3, 2]], [0.3, [110, 18, 10]], [0.6, [235, 70, 30]], [0.82, [255, 150, 80]], [1, [255, 240, 205]]],
@@ -105,7 +108,7 @@ export class Spectro3D {
     // a faint floor frame
     const frame = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([
       new THREE.Vector3(-W / 2, 0, z0 - D / 2), new THREE.Vector3(W / 2, 0, z0 - D / 2), new THREE.Vector3(W / 2, 0, z0 + D / 2), new THREE.Vector3(-W / 2, 0, z0 + D / 2),
-    ]), new THREE.LineBasicMaterial({ color: palette === "ice" ? 0x7fe3ff : 0xff8a4c, transparent: true, opacity: 0.35 }));
+    ]), new THREE.LineBasicMaterial({ color: LINES[palette], transparent: true, opacity: 0.35 }));
     group.add(frame);
     return group;
   }
