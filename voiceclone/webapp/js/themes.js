@@ -12,15 +12,15 @@ export const THEMES = {
     a: "#a9b8ff", aDeep: "#5b6dff", aLight: "#e3e8ff", b: "#ff7ad9", bDeep: "#e0329f", bLight: "#ffd8f4",
     ink: "#06051a", bg: "#0b0920", neb: ["#4f5bff", "#7a3fe0", "#e0329f"], lum: 0.55, panel: ["46, 42, 96", "22, 18, 52"], onA: "#0a0d2a",
   },
-  royal: {
-    label: "Royal", note: "Sapphire blue and gold on deep navy",
-    a: "#7db4ff", aDeep: "#2563eb", aLight: "#dbe9ff", b: "#ffd36b", bDeep: "#f0a51a", bLight: "#fff3cf",
-    ink: "#04060f", bg: "#070b1c", neb: ["#1d4ed8", "#3b3fb8", "#b9770a"], lum: 0.42, panel: ["30, 42, 84", "14, 20, 44"], onA: "#061030",
+  lagoon: {
+    label: "Lagoon", note: "Aqua and soft pink on deep sea blue",
+    a: "#67e8f9", aDeep: "#0ea5c4", aLight: "#d8fbff", b: "#ff9ad5", bDeep: "#e0489f", bLight: "#ffe0f3",
+    ink: "#030810", bg: "#051224", neb: ["#0e7fb8", "#1556c0", "#c0348c"], lum: 0.58, panel: ["24, 52, 78", "10, 26, 44"], onA: "#03161c",
   },
-  crimson: {
-    label: "Crimson", note: "White and red on black",
-    a: "#f4f1ee", aDeep: "#a89f9a", aLight: "#ffffff", b: "#ff4d5e", bDeep: "#d90f2b", bLight: "#ffd0d5",
-    ink: "#080506", bg: "#0e0708", neb: ["#7a1420", "#3a2a30", "#e0142e"], lum: 0.3, panel: ["58, 38, 42", "26, 16, 19"], onA: "#140a0b",
+  amethyst: {
+    label: "Amethyst", note: "Lavender and aqua on deep violet",
+    a: "#cdb4ff", aDeep: "#8b5cf6", aLight: "#efe6ff", b: "#6ff0e2", bDeep: "#14b8a6", bLight: "#d6fff9",
+    ink: "#080512", bg: "#110a26", neb: ["#6d3fe0", "#3b3fc8", "#0f9a8c"], lum: 0.56, panel: ["54, 40, 92", "26, 18, 50"], onA: "#150a2c",
   },
   graphite: {
     label: "Graphite", note: "White and lime on neutral black",
