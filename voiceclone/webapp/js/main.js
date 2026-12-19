@@ -486,7 +486,7 @@ function countUp(el) {
   const start = performance.now(), dur = 1700; let done = false;
   const step = (now) => {
     if (done) return;
-    const k = Math.min(1, (now - start) / dur); show(target * (1 - Math.pow(1 - k, 4)));
+    const k = Math.max(0, Math.min(1, (now - start) / dur)); show(target * (1 - Math.pow(1 - k, 4)));
     if (k < 1) requestAnimationFrame(step);
   };
   show(0); requestAnimationFrame(step);

@@ -81,7 +81,7 @@ The evaluation set used by the Kaggle notebooks is the Kaggle dataset `hardikgau
 Borrowed (not this project's own work):
 - **Cloning models:** Chatterbox (Resemble AI, [MIT](https://github.com/resemble-ai/chatterbox/blob/master/LICENSE) for code and weights; used in the studio; it adds its own Perth watermark), XTTS-v2 (Coqui, [Coqui Public Model License](https://coqui.ai/cpml), non-commercial; benchmark only), OpenVoice V2 and MeloTTS (MyShell, MIT; benchmark only).
 - **Watermark:** AudioSeal (Meta, MIT).
-- **Web app:** Three.js 0.187 (MIT) for the 3D scene; fonts Bricolage Grotesque, Figtree and JetBrains Mono (SIL OFL 1.1). Copies and licences are in `voiceclone/webapp/vendor/` and `voiceclone/webapp/fonts/`. The page design, shaders and interface code are this project's own; the simplex-noise shader function is by Ian McEwan and Stefan Gustavson (MIT).
+- **Web app:** Three.js 0.187 (MIT) for the 3D scene; fonts Geist, Instrument Serif and JetBrains Mono (SIL OFL 1.1). Copies and licences are in `voiceclone/webapp/vendor/` and `voiceclone/webapp/fonts/`. The page design, shaders and interface code are this project's own; the simplex-noise shader function is by Ian McEwan and Stefan Gustavson (MIT).
 - **Speaker similarity:** SpeechBrain ECAPA.
 - **Transcription:** faster-whisper.
 - **Audio, UI and data:** librosa, Gradio, and the CMU ARCTIC databases (Carnegie Mellon University).
