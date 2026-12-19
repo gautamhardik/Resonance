@@ -3,12 +3,15 @@
     uvicorn voiceclone.api:app --host 0.0.0.0 --port 8000      # docs at /docs
 
 Endpoints:
+    GET  /                 the web app (voiceclone/web.py; turn off with VOICECLONE_WEB_UI=0)
     GET  /health           liveness, and whether the models are loaded
     POST /v1/consent       issue a single-use consent phrase (expires after 10 minutes)
     POST /v1/clone         reference + spoken consent + text -> watermarked WAV
     POST /v1/detect        does an audio file carry this studio's watermark?
 
-Unlike the studio, the API always requires spoken consent.
+The /v1 API always requires spoken consent. The web app asks for a ticked consent box and makes
+spoken consent optional (compulsory with VOICECLONE_REQUIRE_SPOKEN_CONSENT=1). API keys apply to
+/v1 only; the web app's routes share the same rate limits.
 
 Settings (environment variables):
     VOICECLONE_API_KEYS    comma-separated keys; if set, every /v1 call needs header X-API-Key
@@ -94,7 +97,7 @@ def create_api(api_keys=None, clone_limit=None, max_waiting=None):
     clone_limit = clone_limit or int(os.environ.get("VOICECLONE_CLONE_LIMIT", "20"))
     max_waiting = max_waiting or int(os.environ.get("VOICECLONE_MAX_WAITING", "4"))
 
-    app = FastAPI(title="Voice Cloning Studio API", version="0.5.0",
+    app = FastAPI(title="Voice Cloning Studio API", version="0.6.0",
                   description="Zero-shot voice cloning (Chatterbox, MIT licence; English) with spoken consent and an AI watermark.")
     app.state.challenges = ChallengeStore()
     app.state.clone_limiter = RateLimiter(clone_limit, 3600)
@@ -112,6 +115,11 @@ def create_api(api_keys=None, clone_limit=None, max_waiting=None):
                 if api_keys and request.headers.get("x-api-key") not in api_keys:
                     raise ApiError(401, "Missing or invalid API key (header X-API-Key).")
                 limiter = app.state.clone_limiter if request.url.path == "/v1/clone" else app.state.light_limiter
+                ok, retry = limiter.allow(_client_key(request))
+                if not ok:
+                    raise ApiError(429, "Too many requests. Please wait and try again.", {"Retry-After": str(retry)})
+            elif request.url.path.startswith("/web/api/") and request.method == "POST":
+                limiter = app.state.clone_limiter if request.url.path == "/web/api/clone" else app.state.light_limiter
                 ok, retry = limiter.allow(_client_key(request))
                 if not ok:
                     raise ApiError(429, "Too many requests. Please wait and try again.", {"Retry-After": str(retry)})
@@ -187,6 +195,9 @@ def create_api(api_keys=None, clone_limit=None, max_waiting=None):
         finally:
             path.unlink(missing_ok=True)
 
+    if os.environ.get("VOICECLONE_WEB_UI", "1") != "0":
+        from voiceclone import web
+        web.register(app, ApiError, _save_upload)
     return app
 
 

@@ -30,7 +30,7 @@ Tinkering Lab Winter Projects 2026 · Hardik Gautam
 ## Repository map
 | Folder | What it holds |
 | :--- | :--- |
-| `voiceclone/` | The installable package: `analysis` (FFT, Mel, pitch), `audio_checks` (input validation), `metrics` (speaker similarity, WER), `synthesis` (sentence-by-sentence generation with a time limit), `consent` (spoken consent check), `watermark` (AudioSeal + metadata), `service` (the pipeline), `app` (Gradio studio), `api` (HTTP API), `config` |
+| `voiceclone/` | The installable package: `analysis` (FFT, Mel, pitch), `audio_checks` (input validation), `metrics` (speaker similarity, WER), `synthesis` (sentence-by-sentence generation with a time limit), `consent` (spoken consent check), `watermark` (AudioSeal + metadata), `service` (the pipeline), `api` (HTTP API), `web` + `webapp/` (the web app: its routes and its HTML, CSS and JavaScript front end), `app` (the earlier Gradio studio), `config` |
 | `week1/` | `analyze.py`: plots a clip, or compares speakers |
 | `scripts/` | `dataset_quality.py`: per-clip quality report for the dataset |
 | `week2/` | `build_eval_set.py` (references and held-out test sentences); Kaggle notebooks for XTTS-v2 and OpenVoice V2 (pinned) |
@@ -39,7 +39,7 @@ Tinkering Lab Winter Projects 2026 · Hardik Gautam
 | `week4/` | `evaluate_watermark.py` (false alarms, robustness), `build_site_assets.py` (site samples, and page numbers generated from the results) |
 | `site/` | Static showcase page with audio samples |
 | `tests/` | pytest suite; CI in `.github/workflows/tests.yml` (lint, tests, Docker build and smoke test) |
-| `Dockerfile` | Container for the API (default) or the studio |
+| `Dockerfile` | Container for the web app and its API |
 | `figures/` | Plots and generated result tables |
 
 ## Run the studio
@@ -47,14 +47,21 @@ Tinkering Lab Winter Projects 2026 · Hardik Gautam
 python -m venv .venv && .venv\Scripts\activate          # Python 3.11
 pip install -r requirements-lock-windows-cpu.txt --extra-index-url https://download.pytorch.org/whl/cpu
 pip install -e . --no-deps                                # the voiceclone package
-python week3/studio.py                                    # open http://127.0.0.1:7860
+python week3/studio.py                                    # open http://127.0.0.1:8000
 pytest                                                    # "-m 'not slow'" skips the tests that load models
 ```
+The studio is a single-page web app (`voiceclone/webapp/`, plain HTML, CSS and JavaScript, no build step) served by the same FastAPI process as the API:
+- **Voice stage:** a 3D scene (Three.js) with two particle spheres, blue for the voice sample and orange for the clone. They move with the audio that is playing or being recorded, and the clone forms as the job progresses.
+- **Three steps:** choose a voice (an example, a microphone recording or a file), type the text, confirm consent. Cloning runs as a background job with a progress read-out.
+- **Result:** a similarity gauge on the measured scale, A/B playback, the two Mel-spectrograms as 3D landscapes or flat heat maps with the pitch line, and the download.
+- **Also on the page:** the benchmark results with real-versus-clone samples, the watermark detector, and the safeguards.
+- `python week3/studio.py --gradio` starts the earlier Gradio studio on port 7860.
+
 `requirements.txt` lists the direct dependencies. `requirements-lock-windows-cpu.txt` is the full, tested set (clean install checked on Windows, CPU). CI (`.github/workflows/tests.yml`) runs lint and the model-free tests on every push, then builds the Docker image and checks that the API starts.
 
 ## Run the HTTP API
 ```bash
-uvicorn voiceclone.api:app --port 8000                    # interactive docs at http://127.0.0.1:8000/docs
+uvicorn voiceclone.api:app --port 8000                    # the web app at /, interactive API docs at /docs
 # or in a container (models are cached in the volume):
 docker build -t voiceclone .
 docker run -p 8000:8000 -v voiceclone-models:/home/app/.cache voiceclone
@@ -62,6 +69,7 @@ docker run -p 8000:8000 -v voiceclone-models:/home/app/.cache voiceclone
 - **Flow:** `POST /v1/consent` returns a phrase. The person in the voice sample reads it aloud. `POST /v1/clone` takes the voice sample, that recording, the `challenge_id` and the text, and returns a watermarked WAV. `POST /v1/detect` checks any file for the watermark.
 - **Safety and limits:** spoken consent is always required, uploads are limited to 20 MB, each client may make 20 clones per hour, and a busy server answers 503. Set `VOICECLONE_API_KEYS` to require an `X-API-Key` header.
 - **Logs:** one JSON line per request, with a request ID and a hashed client ID (no raw IPs or keys).
+- **Web app routes:** the page uses `/web/api/*` (same checks and rate limits; spoken consent is optional there unless `VOICECLONE_REQUIRE_SPOKEN_CONSENT=1`). `VOICECLONE_WEB_UI=0` serves the API without the page.
 - **One worker process:** rate limits, phrases and the queue are kept in memory. Several workers would need Redis or similar.
 The first run downloads Chatterbox from Hugging Face (`ResembleAI/chatterbox`, MIT licence).
 
@@ -73,6 +81,7 @@ The evaluation set used by the Kaggle notebooks is the Kaggle dataset `hardikgau
 Borrowed (not this project's own work):
 - **Cloning models:** Chatterbox (Resemble AI, [MIT](https://github.com/resemble-ai/chatterbox/blob/master/LICENSE) for code and weights; used in the studio; it adds its own Perth watermark), XTTS-v2 (Coqui, [Coqui Public Model License](https://coqui.ai/cpml), non-commercial; benchmark only), OpenVoice V2 and MeloTTS (MyShell, MIT; benchmark only).
 - **Watermark:** AudioSeal (Meta, MIT).
+- **Web app:** Three.js 0.187 (MIT) for the 3D scene; fonts Bricolage Grotesque, Figtree and JetBrains Mono (SIL OFL 1.1). Copies and licences are in `voiceclone/webapp/vendor/` and `voiceclone/webapp/fonts/`. The page design, shaders and interface code are this project's own; the simplex-noise shader function is by Ian McEwan and Stefan Gustavson (MIT).
 - **Speaker similarity:** SpeechBrain ECAPA.
 - **Transcription:** faster-whisper.
 - **Audio, UI and data:** librosa, Gradio, and the CMU ARCTIC databases (Carnegie Mellon University).

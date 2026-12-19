@@ -1,12 +1,12 @@
 # Week 3 — Voice Cloning Studio and scoring
 
-## Studio (`studio.py`, code in `voiceclone/app.py`)
-A Gradio web app: upload or record a voice sample, type English text, and hear the text in that voice (Chatterbox by Resemble AI, MIT licence).
+## Studio (`studio.py`, code in `voiceclone/web.py` and `voiceclone/webapp/`)
+A web app: choose, record or upload a voice sample, type English text, and hear the text in that voice (Chatterbox by Resemble AI, MIT licence). The front end is plain HTML, CSS and JavaScript with a Three.js 3D scene; it is served by the FastAPI app in `voiceclone/api.py`. The earlier Gradio studio (`voiceclone/app.py`) still starts with `python week3/studio.py --gradio`.
 
 ```bash
 pip install -r requirements-lock-windows-cpu.txt --extra-index-url https://download.pytorch.org/whl/cpu
 pip install -e . --no-deps
-python week3/studio.py            # then open http://127.0.0.1:7860
+python week3/studio.py            # then open http://127.0.0.1:8000
 ```
 The first run downloads Chatterbox (about 3 GB) from Hugging Face. If the download stalls, set `HF_HUB_DISABLE_XET=1` and try again.
 
@@ -28,15 +28,16 @@ What happens to a request:
 4. **Cloning, within a time limit:** Chatterbox (default settings) speaks the text sentence by sentence. It adds its own Perth watermark.
    - Text that would clearly take longer than the limit (180 s on CPU, 60 s on GPU) is refused up front.
    - Generation stops between sentences once the limit is reached.
-   - A progress bar shows each sentence.
+   - The page polls the job and shows progress per sentence.
 5. **Watermark:** an inaudible AudioSeal watermark plus WAV metadata saying the file is AI-generated.
-6. **Comparison:** Mel-spectrograms of reference and clone with pitch on top, a pitch histogram, and the ECAPA similarity shown as a **low / medium / high** match.
-   - Single clips vary between runs (with XTTS-v2 the same input once scored 0.47 and once 0.71), so the studio shows a band, not a precise percentage.
+6. **Comparison:** Mel-spectrograms of reference and clone (3D landscapes or flat heat maps, pitch on top), median pitch of both, and the ECAPA similarity on a gauge marked with the measured scale (different people 0.09, same person 0.68) and a **low / medium / high** band.
+   - Single clips vary between runs (with XTTS-v2 the same input once scored 0.47 and once 0.71), so the studio tells the user to read the number as a guide.
 
 **Housekeeping.**
 - Intermediate files are deleted after each request.
-- Clones and Gradio's cache are deleted after an hour.
-- The queue holds at most 8 requests, and one clone runs at a time.
+- Clones are deleted after an hour.
+- One clone runs at a time; a few more may wait, and after that the server answers 503.
+- The microphone recording is turned into a WAV file in the browser (`webapp/js/audio.js`), because the server reads WAV, MP3, FLAC and OGG only.
 
 On a 16-thread CPU, Chatterbox took 21 s for a 77-character text (5 s of speech) and 50 s for 127 characters; a GPU is much faster.
 
