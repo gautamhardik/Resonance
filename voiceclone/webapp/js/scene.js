@@ -180,7 +180,7 @@ void main(){ float d = length(gl_PointCoord - .5); float a = smoothstep(.5, 0., 
 
 // Far dust with depth: small sharp points and a few large soft ones, each twinkling at its own pace.
 const DUST_VERT = /* glsl */ `
-uniform float uTime, uPixel; attribute float aS; varying float vA; varying vec3 vC;
+uniform float uTime, uPixel, uWarmDots; uniform vec3 uTint; attribute float aS; varying float vA; varying vec3 vC;
 void main(){
   vec4 mv = modelViewMatrix * vec4(position, 1.);
   gl_Position = projectionMatrix * mv;
@@ -188,7 +188,7 @@ void main(){
   gl_PointSize = uPixel * (34. + 190. * big * big) / -mv.z;
   float tw = sin(uTime * (.5 + aS * 2.2) + aS * 50.); tw = .4 + .6 * tw * tw;
   vA = tw * mix(.95, .2, big) * smoothstep(34., 12., -mv.z);
-  vC = mix(vec3(.55, .72, 1.), vec3(1., .72, .5), step(.84, fract(aS * 9.7)));
+  vC = mix(uTint, vec3(1., .72, .5), step(.84, fract(aS * 9.7)) * uWarmDots);
 }`;
 const DUST_FRAG = /* glsl */ `varying float vA; varying vec3 vC;
 void main(){ float d = length(gl_PointCoord - .5); float a = smoothstep(.5, 0., d); gl_FragColor = vec4(vC, a * a * vA); }`;
@@ -414,7 +414,7 @@ export function createScene(canvas) {
   }
   const dustGeo = new THREE.BufferGeometry();
   dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3)); dustGeo.setAttribute("aS", new THREE.BufferAttribute(dustS, 1));
-  const dustU = { uTime: { value: 0 }, uPixel: { value: pixel } };
+  const dustU = { uTime: { value: 0 }, uPixel: { value: pixel }, uTint: { value: new THREE.Color(0.55, 0.72, 1) }, uWarmDots: { value: 1 } };
   const dust = new THREE.Points(dustGeo, new THREE.ShaderMaterial({ uniforms: dustU, vertexShader: DUST_VERT, fragmentShader: DUST_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
   dust.frustumCulled = false; scene.add(dust); pixelUniforms.push(dustU.uPixel);
 
@@ -547,6 +547,7 @@ export function createScene(canvas) {
       floorU.uColA.value.set(c.accentA).lerp(new THREE.Color(c.refA), 0.5); floorU.uColB.value.set(c.accentB).lerp(new THREE.Color(c.cloneA), 0.5);
       streamU.uColA.value.set(c.accentA); streamU.uColB.value.set(c.accentB);
       wave.material.color.set(c.cloneB);
+      if (c.dust) { dustU.uTint.value.set(c.dust).multiplyScalar(1.6); dustU.uWarmDots.value = c.dust === "#8cb8ff" ? 1 : 0; }
       gridLevel = c.grid || 0; grid.visible = gridLevel > 0;
     },
     /** How far down the page the reader is, 0 to 1: the dust and the nebula drift with it. */
