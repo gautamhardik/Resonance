@@ -17,6 +17,10 @@ Settings (environment variables):
     VOICECLONE_API_KEYS    comma-separated keys; if set, every /v1 call needs header X-API-Key
     VOICECLONE_CLONE_LIMIT clone requests per client per hour (default 20)
     VOICECLONE_MAX_WAITING clone requests allowed to wait for the model (default 4)
+    VOICECLONE_CORS_ORIGINS comma-separated sites allowed to call the web routes from a browser
+                           (for a page hosted elsewhere, e.g. https://example.vercel.app)
+    VOICECLONE_TRUST_PROXY  1 behind a proxy (e.g. Hugging Face Spaces): rate limits use the first
+                           X-Forwarded-For address instead of the proxy's
 
 Limits of this design: rate limits, consent phrases and the queue live in this process's
 memory, so run one worker process. Several workers would need Redis (or similar) for these.
@@ -31,6 +35,7 @@ import uuid
 from collections import defaultdict, deque
 
 from fastapi import FastAPI, File, Form, Request, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 
 from voiceclone import service
@@ -69,7 +74,11 @@ class ApiError(Exception):
 
 def _client_key(request):
     key = request.headers.get("x-api-key")
-    raw = f"key:{key}" if key else f"ip:{request.client.host if request.client else 'unknown'}"
+    host = request.client.host if request.client else "unknown"
+    forwarded = request.headers.get("x-forwarded-for", "")
+    if forwarded and os.environ.get("VOICECLONE_TRUST_PROXY") == "1":
+        host = forwarded.split(",")[0].strip()
+    raw = f"key:{key}" if key else f"ip:{host}"
     return hashlib.sha256(raw.encode()).hexdigest()[:16]      # logs never hold raw keys or IPs
 
 
@@ -104,6 +113,10 @@ def create_api(api_keys=None, clone_limit=None, max_waiting=None):
     app.state.light_limiter = RateLimiter(120, 60)
     app.state.model_lock = threading.Lock()
     app.state.waiting = threading.BoundedSemaphore(max_waiting + 1)
+    origins = [o.strip() for o in os.environ.get("VOICECLONE_CORS_ORIGINS", "").split(",") if o.strip()]
+    if origins:
+        app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST"], allow_headers=["*"],
+                           expose_headers=["Content-Length", "Content-Range", "Accept-Ranges"])
 
     @app.middleware("http")
     async def request_log(request: Request, call_next):

@@ -6,6 +6,9 @@ import { THEMES, applyTheme, currentTheme } from "/static/js/themes.js";
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const root = document.documentElement;
+// When the page is hosted apart from the model server, every /web/ address goes to that server.
+const API_BASE = (document.querySelector('meta[name="voiceclone-api"]')?.content || "").replace(/\/$/, "");
+const remote = (url) => (url && url.startsWith("/web/") ? API_BASE + url : url);
 let ICE = "#7fe3ff", EMBER = "#ff8a4c";       // the two voice colours; a theme may change them
 
 // ---------------------------------------------------------------- stage (3D) ----
@@ -38,7 +41,9 @@ async function bootStage() {
 // ---------------------------------------------------------------- helpers ----
 async function api(path, options) {
   let res;
-  try { res = await fetch(path, options); } catch { throw new Error("The studio server is not reachable. Check that it is still running."); }
+  try { res = await fetch(remote(path), options); } catch {
+    throw new Error(API_BASE ? "The voice model server is not reachable. It may be waking up: try again in a minute." : "The studio server is not reachable. Check that it is still running.");
+  }
   if (!res.ok) {
     let msg = `The server answered with an error (${res.status}).`;
     try { const j = await res.json(); msg = j.error || (typeof j.detail === "string" ? j.detail : msg); } catch { /* keep the generic message */ }
@@ -61,6 +66,7 @@ const state = {
 
 // ---------------------------------------------------------------- one shared player ----
 const player = $("#player");
+if (API_BASE) player.crossOrigin = "anonymous";      // so the stage can read the sound of clips from the model server
 let playing = null;
 function stopPlayback() { if (!player.paused) player.pause(); }
 function play(url, which, btn, onTime) {
@@ -164,7 +170,7 @@ function stepValid(i) {
   if (i === 0) return state.ref ? "" : "Choose an example voice, record one, or upload a file.";
   if (i === 1) return $("#text").value.trim() ? "" : "Type the words you want spoken.";
   if (!$("#consent").checked) return "Tick the box to confirm you have the speaker's permission.";
-  if (state.config.require_spoken_consent && !state.consentBlob) return "This studio requires spoken consent: get a phrase and record the speaker reading it.";
+  if (state.config.require_spoken_consent && !state.ref?.sample && !state.consentBlob) return "This studio requires spoken consent: get a phrase and record the speaker reading it.";
   return "";
 }
 function goStep(i) {
@@ -291,6 +297,7 @@ function setProgress(p, message) {
 // ---------------------------------------------------------------- studio: the result ----
 let spectro = null;
 function finishClone(r, quiet = false) {
+  r.audio_url = remote(r.audio_url);
   state.result = r; state.busy = false;
   if (!quiet) scene.flash();
   refreshMode();
@@ -588,7 +595,11 @@ async function boot() {
   wirePage(); wireThemes();
   applyTheme(currentTheme());                                   // page colours at once; the stage follows when it is ready
   const stage = bootStage();
-  try { state.config = await api("/web/api/config"); } catch (e) { toast(e.message); }
+  try {
+    state.config = await api("/web/api/config");
+    for (const s of state.config.samples) s.url = remote(s.url);
+    for (const p of state.config.pairs) { p.real = remote(p.real); p.clone = remote(p.clone); }
+  } catch (e) { toast(e.message); }
   if (state.config.license_url) $("#licenseLink").href = state.config.license_url;
   wireStudio(); wireEvidence(); wireDetector(); wireHeroPlay();
   await stage;

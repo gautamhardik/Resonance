@@ -100,8 +100,11 @@ def test_clone_refuses_bad_requests(client, data, message):
 
 def test_spoken_consent_can_be_required(client, monkeypatch):
     monkeypatch.setenv("VOICECLONE_REQUIRE_SPOKEN_CONSENT", "1")
-    r = client.post("/web/api/clone", data={"text": "Hello.", "consent": "true", "sample": "clb"})
+    r = client.post("/web/api/clone", data={"text": "Hello.", "consent": "true"}, files={"reference": ("me.wav", b"voice")})
     assert r.status_code == 400 and "spoken consent" in r.json()["error"]
+    ok = client.post("/web/api/clone", data={"text": "Hello.", "consent": "true", "sample": "clb"})   # example voices need no spoken check
+    assert ok.status_code == 200
+    wait_for(client, ok.json()["job_id"])
     cid = client.post("/web/api/consent").json()["challenge_id"]
     r = client.post("/web/api/clone", data={"text": "Hello.", "consent": "true", "sample": "clb", "challenge_id": cid},
                     files={"consent_recording": ("c.wav", b"spoken")})
@@ -157,3 +160,21 @@ def test_preload_can_be_switched_off(monkeypatch):
     with TestClient(api.create_api(api_keys="")):
         time.sleep(0.1)
     assert calls == []
+
+
+def test_cors_allows_only_the_listed_site(monkeypatch, client):
+    monkeypatch.setenv("VOICECLONE_CORS_ORIGINS", "https://studio.example.app")
+    c = TestClient(api.create_api(api_keys=""))
+    ok = c.get("/web/api/config", headers={"Origin": "https://studio.example.app"})
+    assert ok.headers.get("access-control-allow-origin") == "https://studio.example.app"
+    other = c.get("/web/api/config", headers={"Origin": "https://elsewhere.example"})
+    assert "access-control-allow-origin" not in other.headers
+
+
+def test_forwarded_address_is_used_only_behind_a_trusted_proxy(monkeypatch):
+    from starlette.requests import Request
+    def req(xff):
+        return Request({"type": "http", "headers": [(b"x-forwarded-for", xff.encode())], "client": ("10.0.0.1", 1)})
+    assert api._client_key(req("1.1.1.1")) == api._client_key(req("2.2.2.2"))          # proxy address for everyone
+    monkeypatch.setenv("VOICECLONE_TRUST_PROXY", "1")
+    assert api._client_key(req("1.1.1.1")) != api._client_key(req("2.2.2.2"))

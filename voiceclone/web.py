@@ -152,7 +152,8 @@ def register(app, api_error, save_upload):
             raise RequestError("Unknown example voice.")
         if not sample and reference is None:
             raise RequestError("Upload or record a voice sample first.")
-        if require_spoken_consent() and consent_recording is None:
+        # The example voices are published research recordings, so the spoken check applies to uploads and recordings.
+        if require_spoken_consent() and consent_recording is None and not sample:
             raise RequestError("This studio requires spoken consent: get a phrase and record the speaker reading it.")
         challenge = None
         if consent_recording is not None:
