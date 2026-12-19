@@ -134,3 +134,25 @@ def test_web_ui_can_be_switched_off(monkeypatch):
     monkeypatch.setenv("VOICECLONE_WEB_UI", "0")
     c = TestClient(api.create_api(api_keys=""))
     assert c.get("/").status_code == 404 and c.get("/health").status_code == 200
+
+
+def test_models_are_preloaded_at_startup(monkeypatch):
+    from voiceclone import watermark
+    calls = []
+    monkeypatch.setattr(service, "models", lambda: calls.append("models"))
+    monkeypatch.setattr(watermark, "_models", lambda: calls.append("watermark"))
+    with TestClient(api.create_api(api_keys="")):
+        for _ in range(100):
+            if len(calls) == 2:
+                break
+            time.sleep(0.02)
+    assert calls == ["models", "watermark"]
+
+
+def test_preload_can_be_switched_off(monkeypatch):
+    calls = []
+    monkeypatch.setenv("VOICECLONE_PRELOAD", "0")
+    monkeypatch.setattr(service, "models", lambda: calls.append("models"))
+    with TestClient(api.create_api(api_keys="")):
+        time.sleep(0.1)
+    assert calls == []

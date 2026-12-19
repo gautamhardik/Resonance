@@ -51,6 +51,12 @@ def models():
 
     from voiceclone.synthesis import ChatterboxVoice
     device = metrics.device()
+    if device == "cpu":
+        # PyTorch uses every core by default. On processors that mix fast and slow cores (for example
+        # Intel Core Ultra) the fast ones then wait for the slow ones: on the development laptop 16 threads
+        # took 74.7 s for one sentence and 6 threads 19.7 s. VOICECLONE_TORCH_THREADS overrides the number.
+        import torch
+        torch.set_num_threads(int(os.environ.get("VOICECLONE_TORCH_THREADS", "6")))
     print("Loading Chatterbox and ECAPA on", device, flush=True)
     voice = ChatterboxVoice(ChatterboxTTS.from_pretrained(device=device))
     metrics.ecapa()

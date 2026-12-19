@@ -469,10 +469,21 @@ export function createScene(canvas) {
 
   let last = performance.now(), elapsed = 0, raf = 0;
   let first = true, onFirst = null;
+  // While a clone is being made the model needs the processor, so the stage draws fewer, smaller frames.
+  let busy = false;
+  function setBusy(b) {
+    if (b === busy) return;
+    busy = b;
+    const saved = pixel;
+    pixel = busy ? Math.min(pixel, 0.75) : steps[step];
+    if (pixel !== saved) resize();
+  }
   function frame() {
     raf = requestAnimationFrame(frame);
-    const now = performance.now(), real = (now - last) / 1000; last = now;
-    watchSpeed(real);
+    const now = performance.now();
+    if (busy && now - last < 1000 / 24) return;            // about 24 frames a second while cloning
+    const real = (now - last) / 1000; last = now;
+    if (!busy) watchSpeed(real);
     tick(Math.min(real, 0.05));
   }
   function tick(dt) {
@@ -532,7 +543,7 @@ export function createScene(canvas) {
   return {
     onFirstFrame(fn) { if (!first) fn(); else onFirst = fn; },
     setLayout(l) { Object.assign(state.layout, l); },
-    setMode(mode) { state.mode = mode; applyMode(); },
+    setMode(mode) { state.mode = mode; applyMode(); setBusy(mode === "clone"); },
     setProgress(p) { state.progress = Math.max(0, Math.min(1, p)); applyMode(); },
     /** Colours of the whole stage (hex strings): background, the two nebula colours and a third between them, and the orbs. */
     setPalette(c) {

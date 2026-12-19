@@ -100,6 +100,19 @@ def register(app, api_error, save_upload):
     """Add the web app's routes to the FastAPI app made in voiceclone/api.py."""
     jobs = app.state.jobs = Jobs()
 
+    def preload():
+        """Load the cloning, speaker and watermark models before the first request, so it does not wait for them."""
+        try:
+            with app.state.model_lock:
+                service.models()
+                from voiceclone import watermark
+                watermark._models()
+        except Exception as e:                       # the first clone will try again and report the error
+            print("Model preload failed:", e, flush=True)
+
+    if os.environ.get("VOICECLONE_PRELOAD", "1") != "0":
+        app.router.on_startup.append(lambda: threading.Thread(target=preload, name="preload", daemon=True).start())
+
     @app.get("/", include_in_schema=False)
     def index():
         return FileResponse(WEB_DIR / "index.html", headers={"Cache-Control": "no-cache"})

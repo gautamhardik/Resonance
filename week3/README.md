@@ -33,6 +33,11 @@ What happens to a request:
 6. **Comparison:** Mel-spectrograms of reference and clone (3D landscapes or flat heat maps, pitch on top), median pitch of both, and the ECAPA similarity on a gauge marked with the measured scale (different people 0.09, same person 0.68) and a **low / medium / high** band.
    - Single clips vary between runs (with XTTS-v2 the same input once scored 0.47 and once 0.71), so the studio tells the user to read the number as a guide.
 
+**Speed.**
+- The server loads the models when it starts, so the first clone does not wait for them (`VOICECLONE_PRELOAD=0` turns this off).
+- On the CPU it uses 6 threads (`VOICECLONE_TORCH_THREADS` to change). On the development laptop (Intel Core Ultra 9 185H, which mixes fast and slow cores) one sentence took 74.7 s with PyTorch's default of 16 threads and 19.7 s with 6.
+- While a clone is being made, the page's 3D scene draws fewer and smaller frames to leave the processor to the model.
+
 **Housekeeping.**
 - Intermediate files are deleted after each request.
 - Clones are deleted after an hour.
