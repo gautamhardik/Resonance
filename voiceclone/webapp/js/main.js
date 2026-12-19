@@ -9,7 +9,7 @@ const ICE = "#7fe3ff", EMBER = "#ff8a4c";
 
 // ---------------------------------------------------------------- stage (3D) ----
 // If WebGL is missing the page still works; a stand-in with the same methods is used.
-let scene = { setLayout() {}, setMode() {}, setProgress() {}, feed() {}, flash() {}, worldAt: () => null, onFirstFrame: (fn) => fn() };
+let scene = { setLayout() {}, setMode() {}, setProgress() {}, setScroll() {}, feed() {}, flash() {}, worldAt: () => null, onFirstFrame: (fn) => fn() };
 let viz = null;
 async function bootStage() {
   try {
@@ -22,7 +22,14 @@ async function bootStage() {
     root.classList.add("no-webgl");
     try { viz = await import("/static/js/viz.js"); } catch { /* flat views need it too; the result falls back to numbers */ }
   }
-  const ready = () => { if (root.classList.contains("ready")) return; root.classList.add("ready"); setTimeout(() => root.classList.add("settled"), 2200); };
+  const pct = $("#loadPct"); let shownPct = 0;
+  const counting = setInterval(() => { shownPct = Math.min(96, shownPct + Math.max(1, (96 - shownPct) * 0.12)); pct.textContent = Math.round(shownPct); }, 70);
+  const ready = () => {
+    if (root.classList.contains("ready")) return;
+    clearInterval(counting); pct.textContent = "100";
+    root.classList.add("ready"); setTimeout(() => root.classList.add("settled"), 2400);
+    pendingCounts.splice(0).forEach(countUp);
+  };
   scene.onFirstFrame(() => setTimeout(ready, 250));
   setTimeout(ready, 4000);                                      // never leave the loader up
 }
@@ -71,9 +78,27 @@ function playbackEnded() {
   playing.btn.classList.remove("is-playing"); playing.onTime && playing.onTime(0);
   scene.feed(playing.which, null);
   playing = null; state.pairPlaying = false; refreshMode();
+  if (!queued && !player.ended) resetHeroPlay();
 }
+let queued = null;                        // the hero button plays two clips in a row
 player.addEventListener("pause", playbackEnded);
 player.addEventListener("ended", playbackEnded);
+player.addEventListener("ended", () => {
+  const next = queued; queued = null;
+  if (next) setTimeout(next, 450); else resetHeroPlay();
+});
+function resetHeroPlay() { const t = $("#heroPlayText"); if (t) t.textContent = "Hear a voice, then its clone"; }
+function wireHeroPlay() {
+  const pair = state.config.pairs[0], btn = $("#heroPlay");
+  if (!pair) return;
+  btn.hidden = false;
+  btn.addEventListener("click", () => {
+    if (playing && playing.btn === btn) { queued = null; stopPlayback(); resetHeroPlay(); return; }
+    const say = (url, which, label) => { play(url, which, btn, null); state.pairPlaying = true; refreshMode(); $("#heroPlayText").textContent = label; };
+    queued = () => say(pair.clone, "clone", "Now its clone");
+    say(pair.real, "ref", "A real voice");
+  });
+}
 player.addEventListener("timeupdate", () => { if (playing?.onTime && player.duration) playing.onTime(player.currentTime / player.duration); });
 
 // ---------------------------------------------------------------- stage mode and layout ----
@@ -97,20 +122,31 @@ function updateLayout() {
     const r = s.getBoundingClientRect(), d = mid < r.top ? r.top - mid : mid > r.bottom ? mid - r.bottom : 0;
     if (d < bestD) { bestD = d; best = s; }
   }
-  if (best.id !== currentSection) { currentSection = best.id; refreshMode(); $$(".nav nav a").forEach((a) => a.classList.toggle("is-current", a.getAttribute("href") === `#${best.id}`)); }
-  const [x, y, scale, dim] = best.dataset.orb.split(",").map(Number);
-  const layout = { x, y, scale, dim };
+  if (best.id !== currentSection) {
+    currentSection = best.id; refreshMode();
+    $$(".nav nav a, .rail a").forEach((a) => a.classList.toggle("is-current", a.getAttribute("href") === `#${best.id}`));
+    movePill();
+  }
+  const [x, y, scale, dim, warm = 0] = best.dataset.orb.split(",").map(Number);
+  const layout = { x, y, scale, dim, warm };
   if (best.id === "studio" && scene.worldAt) {                // sit the orb in the middle of the stage column
     const hud = $("#hud").getBoundingClientRect();
     const w = scene.worldAt(hud.left + hud.width / 2, Math.max(window.innerHeight * 0.34, Math.min(window.innerHeight * 0.66, hud.top + hud.height / 2)));
     if (w && window.innerWidth > 980) { layout.x = w.x; layout.y = w.y; }
     if (state.busy || state.result) layout.scale = 0.82;
-    if (state.busy) layout.y += 0.55;                          // leave room for the progress read-out below the orbs
+    if (state.busy) { layout.y += 0.95; layout.scale = 0.74; }                          // leave room for the progress read-out below the orbs
   }
   if (window.innerWidth <= 980 && best.id === "hero") layout.dim *= 0.55;   // on a phone the orb sits behind the headline
   scene.setLayout(layout);
-  const max = document.documentElement.scrollHeight - window.innerHeight;
-  $("#scrollbar").style.transform = `scaleX(${max > 0 ? window.scrollY / max : 0})`;
+  const max = document.documentElement.scrollHeight - window.innerHeight, read = max > 0 ? window.scrollY / max : 0;
+  $("#nav").style.setProperty("--read", read.toFixed(4));
+  scene.setScroll(read);
+}
+// The pill behind the navigation links sits under the hovered link, or else under the current section.
+function movePill(link) {
+  const nav = $("#navLinks"), target = link || $("a.is-current", nav);
+  if (!target) { nav.style.setProperty("--io", 0); return; }
+  nav.style.setProperty("--il", `${target.offsetLeft}px`); nav.style.setProperty("--iw", `${target.offsetWidth}px`); nav.style.setProperty("--io", 1);
 }
 let lastY = 0;
 function onScroll() {
@@ -340,7 +376,7 @@ function wireStudio() {
   }));
 
   // example voices
-  $("#voices").innerHTML = state.config.samples.map((s, i) => `<button type="button" class="voice" data-id="${s.id}" data-url="${s.url}" style="--a:${i * 90}deg"><span class="avatar">${s.id}</span><span><b>${s.id.toUpperCase()}</b><span>${s.label}</span></span></button>`).join("")
+  $("#voices").innerHTML = state.config.samples.map((s, i) => `<button type="button" class="voice" data-id="${s.id}" data-url="${s.url}" style="--a:${i * 90}deg"><span class="avatar">${s.id}</span><span><b>${s.id.toUpperCase()}</b><span>${s.label}</span></span><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>`).join("")
     || `<p class="fine">No example voices are installed. Record or upload a sample instead.</p>`;
   $$(".voice").forEach((v) => v.addEventListener("click", async () => {
     await setReference({ sample: v.dataset.id, url: v.dataset.url, name: `${v.dataset.id.toUpperCase()} · CMU ARCTIC` });
@@ -442,24 +478,88 @@ function wireDetector() {
   dropZone($("#detDrop"), check);
 }
 
+// Numbers that count up when they come into view: <span data-count="78" data-dec="0">78</span>
+const pendingCounts = [];
+function countUp(el) {
+  const target = +el.dataset.count, dec = +(el.dataset.dec || 0);
+  const show = (v) => { el.textContent = dec ? v.toFixed(dec) : Math.round(v).toLocaleString("en-US"); };
+  const start = performance.now(), dur = 1700; let done = false;
+  const step = (now) => {
+    if (done) return;
+    const k = Math.min(1, (now - start) / dur); show(target * (1 - Math.pow(1 - k, 4)));
+    if (k < 1) requestAnimationFrame(step);
+  };
+  show(0); requestAnimationFrame(step);
+  setTimeout(() => { done = true; show(target); }, dur + 150);          // also when frames are paused
+}
+
 function wirePage() {
+  const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   $$("#headline .word").forEach((w, i) => w.style.setProperty("--i", i));
+
+  // headings rise word by word
+  $$("h2").forEach((h) => {
+    const words = h.textContent.trim().split(/\s+/);
+    h.setAttribute("aria-label", words.join(" "));
+    h.innerHTML = words.map((w, i) => `<span class="w" aria-hidden="true"><span style="--i:${i}">${w}</span></span>`).join(" ");
+  });
+
   const io = new IntersectionObserver((entries) => entries.forEach((en) => {
     if (!en.isIntersecting) return;
     en.target.classList.add("is-in"); io.unobserve(en.target);
+    if (!calm) $$("[data-count]", en.target).forEach((c) => (root.classList.contains("ready") ? countUp(c) : pendingCounts.push(c)));
   }), { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
   $$(".reveal").forEach((el) => {
     const sibs = [...el.parentElement.children].filter((c) => c.classList.contains("reveal"));
     el.style.setProperty("--d", `${sibs.indexOf(el) * 90}ms`); io.observe(el);
   });
+
+  // pointer: a light inside glass panes, a soft spotlight on the page, cards that lean, buttons that follow
+  const spot = $("#spot");
   document.addEventListener("pointermove", (e) => {
+    if (fine) { spot.style.setProperty("--sx", `${e.clientX}px`); spot.style.setProperty("--sy", `${e.clientY}px`); spot.classList.add("is-on"); }
     const g = e.target.closest?.(".glass"); if (!g) return;
     const r = g.getBoundingClientRect();
     g.style.setProperty("--mx", `${e.clientX - r.left}px`); g.style.setProperty("--my", `${e.clientY - r.top}px`);
   }, { passive: true });
+  document.documentElement.addEventListener("pointerleave", () => spot.classList.remove("is-on"));
+  if (fine && !calm) {
+    $$(".tilt").forEach((el) => {
+      el.addEventListener("pointermove", (e) => {
+        const r = el.getBoundingClientRect(), px = (e.clientX - r.left) / r.width - 0.5, py = (e.clientY - r.top) / r.height - 0.5;
+        el.classList.add("is-tilting");
+        el.style.setProperty("--ry", `${(px * 9).toFixed(2)}deg`); el.style.setProperty("--rx", `${(-py * 9).toFixed(2)}deg`);
+      });
+      el.addEventListener("pointerleave", () => { el.classList.remove("is-tilting"); el.style.setProperty("--rx", "0deg"); el.style.setProperty("--ry", "0deg"); });
+    });
+    $$(".btn-primary, .nav-cta, .btn-listen").forEach((el) => {
+      el.addEventListener("pointermove", (e) => {
+        const r = el.getBoundingClientRect();
+        el.style.setProperty("--tx", `${((e.clientX - r.left - r.width / 2) * 0.22).toFixed(1)}px`); el.style.setProperty("--ty", `${((e.clientY - r.top - r.height / 2) * 0.32).toFixed(1)}px`);
+      });
+      el.addEventListener("pointerleave", () => { el.style.setProperty("--tx", "0px"); el.style.setProperty("--ty", "0px"); });
+    });
+  }
+
+  // navigation: the pill follows the pointer; the rail and the small-screen menu are built from the sections
+  const links = $("#navLinks");
+  $$("a", links).forEach((a) => a.addEventListener("pointerenter", () => movePill(a)));
+  links.addEventListener("pointerleave", () => movePill());
+  $("#rail").innerHTML = $$("main > section").map((sec) => `<a href="#${sec.id}"><span>${sec.dataset.name}</span><i></i></a>`).join("");
+  const menu = $("#menu"), menuBtn = $("#menuBtn");
+  const setMenu = (open) => {
+    root.classList.toggle("menu-open", open); menu.inert = !open;
+    menuBtn.setAttribute("aria-expanded", open); menuBtn.setAttribute("aria-label", open ? "Close the menu" : "Open the menu");
+  };
+  menuBtn.addEventListener("click", () => setMenu(!root.classList.contains("menu-open")));
+  $$("a", menu).forEach((a) => a.addEventListener("click", () => setMenu(false)));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") setMenu(false); });
+
   window.addEventListener("scroll", onScroll, { passive: true });
-  window.addEventListener("resize", updateLayout);
+  window.addEventListener("resize", () => { updateLayout(); movePill(); });
   onScroll();
+  $$(".rail a").forEach((a) => a.classList.toggle("is-current", a.getAttribute("href") === `#${currentSection}`));
 }
 
 async function boot() {
@@ -467,7 +567,7 @@ async function boot() {
   const stage = bootStage();
   try { state.config = await api("/web/api/config"); } catch (e) { toast(e.message); }
   if (state.config.license_url) $("#licenseLink").href = state.config.license_url;
-  wireStudio(); wireEvidence(); wireDetector();
+  wireStudio(); wireEvidence(); wireDetector(); wireHeroPlay();
   await stage;
   await restoreLast();
   refreshMode(); updateLayout();

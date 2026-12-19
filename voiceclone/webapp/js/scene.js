@@ -1,11 +1,15 @@
-// The 3D stage behind the page: two "voice orbs" made of particles.
-// Ice = the reference voice, ember = the clone. Each orb is shaped by the sound it is fed
-// (microphone, a playing clip) through eight frequency bands; with no sound it breathes slowly.
+// The 3D stage behind the page.
+//   - two "voice orbs" made of particles: ice = the reference voice, ember = the clone. Each is shaped by
+//     the sound it is fed (microphone, a playing clip) through eight frequency bands; in silence it breathes.
+//   - around them: orbiting motes, a drifting nebula, a floor of points that ripples with the sound,
+//     a stream of particles from the reference to the clone while a clone is made, and a shockwave when it is done.
+//   - on top: bloom, a slight colour fringe towards the edges, and film grain.
 import * as THREE from "three";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 
 const BANDS = 8;
 
@@ -54,14 +58,15 @@ void main(){
 }`;
 
 const POINT_FRAG = /* glsl */ `
-uniform vec3 uColA, uColB; uniform float uOpacity;
+uniform vec3 uColA, uColB; uniform float uOpacity, uTime;
 varying float vLift; varying float vFace; varying float vSeed;
 void main(){
   vec2 c = gl_PointCoord - .5; float d = length(c);
   float soft = smoothstep(.5, .05, d);
   vec3 col = mix(uColA, uColB, smoothstep(-.12, .42, vLift));
   col = mix(col, vec3(1.), smoothstep(.55, 1.1, vLift) * .45);
-  float a = soft * uOpacity * mix(.3, 1., smoothstep(-.6, .7, vFace)) * (.6 + vSeed * .6);
+  float twinkle = .8 + .2 * sin(uTime * (1.5 + vSeed * 3.) + vSeed * 60.);
+  float a = soft * uOpacity * twinkle * mix(.3, 1., smoothstep(-.6, .7, vFace)) * (.6 + vSeed * .6);
   gl_FragColor = vec4(col * a, a);
 }`;
 
@@ -69,6 +74,123 @@ const CORE_VERT = /* glsl */ `varying vec3 vN; varying vec3 vV;
 void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`;
 const CORE_FRAG = /* glsl */ `uniform vec3 uCol; uniform vec3 uColDeep; uniform float uOpacity; varying vec3 vN; varying vec3 vV;
 void main(){ float f = pow(1. - max(dot(vN, vV), 0.), 3.2); vec3 c = mix(uColDeep, uCol, f); float a = (f * 1.25 + .05) * uOpacity; gl_FragColor = vec4(c * a, a); }`;
+
+// Motes on three tilted orbits around an orb. aOrb = (phase, radius, tilt, speed).
+const MOTE_VERT = /* glsl */ `
+uniform float uTime, uPixel, uAmp; attribute vec4 aOrb; varying float vA;
+void main(){
+  float a = aOrb.x * 6.2831853 + uTime * (.22 + aOrb.w * .4);
+  float r = aOrb.y * (1. + uAmp * .4);
+  vec3 p = vec3(cos(a) * r, 0., sin(a) * r);
+  float cx = cos(aOrb.z), sx = sin(aOrb.z); p = vec3(p.x, -p.z * sx, p.z * cx);
+  float cz = cos(aOrb.z * 1.7 + .4), sz = sin(aOrb.z * 1.7 + .4); p = vec3(p.x * cz - p.y * sz, p.x * sz + p.y * cz, p.z);
+  vec4 mv = modelViewMatrix * vec4(p, 1.);
+  gl_Position = projectionMatrix * mv;
+  gl_PointSize = uPixel * (5. + 13. * fract(aOrb.x * 7.31)) / -mv.z;
+  vA = .3 + .7 * fract(aOrb.x * 13.7);
+}`;
+const DOT_FRAG = /* glsl */ `uniform vec3 uCol; uniform float uOpacity; varying float vA;
+void main(){ float d = length(gl_PointCoord - .5); float a = smoothstep(.5, 0., d); a *= a * uOpacity * vA; gl_FragColor = vec4(uCol, a); }`;
+
+// The nebula: a full-screen layer of slow, folded noise. uWarm moves it from ice to ember; uFocus is where the orbs are.
+const NEBULA_VERT = /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 1., 1.); }`;
+const NEBULA_FRAG = /* glsl */ `
+uniform float uTime, uAspect, uWarm, uEnergy, uScroll; uniform vec2 uFocus; varying vec2 vUv;
+float hash(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }   // no sin: exact on every GPU
+float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + vec2(1., 1.)), f.x), f.y); }
+float fbm(vec2 p){ float a = .5, s = 0.; for (int i = 0; i < 4; i++){ s += a * vnoise(p); p = p * 2.03 + vec2(17., 9.); a *= .5; } return s; }
+void main(){
+  vec2 p = (vUv - .5) * vec2(uAspect, 1.);
+  vec2 w = p + vec2(0., uScroll * .35);
+  float t = uTime * .028;
+  vec2 q = vec2(fbm(w * 1.25 + vec2(t, -t * .7)), fbm(w * 1.25 + vec2(-t * .8, t) + 4.));
+  float n = fbm(w * 1.5 + q * 1.9 + vec2(0., t * .5));
+  float m = fbm(w * 1.1 - q * 1.6 + 9. + vec2(t * .6, 0.));
+  vec2 d = p - uFocus; float glow = exp(-dot(d, d) * 2.2);
+  vec3 ice = vec3(.008, .040, .105), ember = vec3(.105, .028, .010), deep = vec3(.0015, .0020, .0042);
+  vec3 col = deep;
+  col += ice * smoothstep(.44, .92, n) * (.42 + .8 * glow) * (1. - uWarm * .65);
+  col += ember * smoothstep(.46, .92, m) * (.08 + .8 * uWarm);
+  col += mix(ice, ember, uWarm) * glow * (.22 + uEnergy * 1.4);
+  col *= 1. - .6 * smoothstep(.28, 1.05, length(p * vec2(.78, 1.)));
+  gl_FragColor = vec4(col, 1.);
+}`;
+
+// The floor: a grid of points that carries slow swells and a ripple spreading from under the orbs.
+const FLOOR_VERT = /* glsl */ `
+uniform float uTime, uPixel, uEnergy, uOpacity; uniform vec2 uFocus; varying float vA; varying float vH;
+void main(){
+  vec3 p = position; float r = distance(p.xz, uFocus);
+  float swell = sin(p.x * .55 + uTime * .5) * .10 + sin(p.z * .45 - uTime * .7) * .12;
+  float rip = sin(r * 2.4 - uTime * 2.2) * exp(-r * .2) * (.10 + uEnergy * 1.2);
+  p.y += swell + rip; vH = rip;
+  vec4 mv = modelViewMatrix * vec4(p, 1.);
+  gl_Position = projectionMatrix * mv;
+  gl_PointSize = uPixel * (24. + max(rip, 0.) * 90.) / -mv.z;
+  float fade = smoothstep(27., 7., -mv.z) * smoothstep(15., 8., abs(p.x));
+  vA = fade * uOpacity * (.3 + .7 * smoothstep(-.04, .12, rip));
+}`;
+const FLOOR_FRAG = /* glsl */ `uniform vec3 uColA, uColB; uniform float uWarm; varying float vA; varying float vH;
+void main(){ float d = length(gl_PointCoord - .5); float a = smoothstep(.5, .1, d) * vA;
+  vec3 col = mix(mix(uColA, uColB, uWarm), vec3(1.), smoothstep(.04, .3, vH) * .7); gl_FragColor = vec4(col, a); }`;
+
+// The stream from the reference orb to the clone while a clone is being made.
+const STREAM_VERT = /* glsl */ `
+uniform float uTime, uPixel, uFlow; uniform vec3 uFrom, uTo; attribute vec4 aR; varying float vA; varying float vT;
+void main(){
+  float t = fract(aR.w + uTime * (.10 + .14 * aR.x));
+  float arc = sin(t * 3.14159265);
+  vec3 p = mix(uFrom, uTo, t);
+  p.y += arc * (.35 + .75 * aR.y) * (aR.z > .5 ? 1. : -1.);
+  p.z += arc * (aR.z - .5) * 1.8;
+  p += (aR.xyz - .5) * .16 * (1. + arc);
+  vec4 mv = modelViewMatrix * vec4(p, 1.);
+  gl_Position = projectionMatrix * mv;
+  gl_PointSize = uPixel * (7. + 16. * aR.x) / -mv.z;
+  vA = arc * uFlow * (.35 + .65 * aR.y); vT = t;
+}`;
+const STREAM_FRAG = /* glsl */ `uniform vec3 uColA, uColB; varying float vA; varying float vT;
+void main(){ float d = length(gl_PointCoord - .5); float a = smoothstep(.5, 0., d); a *= a * vA;
+  gl_FragColor = vec4(mix(uColA, uColB, smoothstep(.25, .8, vT)), a); }`;
+
+// Far dust with depth: small sharp points and a few large soft ones, each twinkling at its own pace.
+const DUST_VERT = /* glsl */ `
+uniform float uTime, uPixel; attribute float aS; varying float vA; varying vec3 vC;
+void main(){
+  vec4 mv = modelViewMatrix * vec4(position, 1.);
+  gl_Position = projectionMatrix * mv;
+  float big = aS * aS * aS;
+  gl_PointSize = uPixel * (34. + 190. * big * big) / -mv.z;
+  float tw = sin(uTime * (.5 + aS * 2.2) + aS * 50.); tw = .4 + .6 * tw * tw;
+  vA = tw * mix(.75, .16, big) * smoothstep(34., 12., -mv.z);
+  vC = mix(vec3(.55, .72, 1.), vec3(1., .72, .5), step(.84, fract(aS * 9.7)));
+}`;
+const DUST_FRAG = /* glsl */ `varying float vA; varying vec3 vC;
+void main(){ float d = length(gl_PointCoord - .5); float a = smoothstep(.5, 0., d); gl_FragColor = vec4(vC, a * a * vA); }`;
+
+// Last pass: colour fringe that grows towards the edges (and with a flash), plus film grain.
+const FinishShader = {
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uFringe: { value: 0.01 } },
+  vertexShader: /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+  fragmentShader: /* glsl */ `uniform sampler2D tDiffuse; uniform float uTime, uFringe; varying vec2 vUv;
+float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+void main(){
+  vec2 d = vUv - .5; vec2 off = d * dot(d, d) * uFringe;
+  vec3 c = vec3(texture2D(tDiffuse, vUv + off).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv - off).b);
+  float g = hash(vUv * vec2(1733., 977.) + fract(uTime) * 61.) - .5;
+  c += g * (.0035 + .035 * c);
+  gl_FragColor = vec4(max(c, 0.), 1.);
+}`,
+};
+
+function softDot() {
+  const c = document.createElement("canvas"); c.width = c.height = 128;
+  const g = c.getContext("2d"), grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grad.addColorStop(0, "rgba(255,255,255,1)"); grad.addColorStop(0.25, "rgba(255,255,255,.42)"); grad.addColorStop(0.6, "rgba(255,255,255,.08)"); grad.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+}
 
 function fibonacciSphere(n) {
   const pos = new Float32Array(n * 3), seed = new Float32Array(n), g = Math.PI * (3 - Math.sqrt(5));
@@ -81,7 +203,7 @@ function fibonacciSphere(n) {
 }
 
 class Voice {
-  constructor(count, colA, colB, pixel) {
+  constructor(count, colA, colB, pixel, glowMap) {
     this.group = new THREE.Group();
     const { pos, seed } = fibonacciSphere(count);
     const geo = new THREE.BufferGeometry();
@@ -109,10 +231,25 @@ class Voice {
       g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3));
       const ring = new THREE.LineLoop(g, new THREE.LineBasicMaterial({ color: colB, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
       ring.rotation.set(Math.PI / 2 + (k - 1) * 0.5, k * 0.9, 0);
-      ring.userData = { radius: 1.42 + k * 0.2, n };
+      ring.userData = { radius: 1.36 + k * 0.16, n };
       this.rings.push(ring); this.group.add(ring);
     }
-    this.group.add(this.points, this.core);
+    // a soft halo behind the orb, and motes on three orbits around it
+    this.halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowMap, color: colA, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+    this.halo.scale.setScalar(5.4); this.halo.position.z = -0.4;
+    const motes = 720, orb = new Float32Array(motes * 4);
+    for (let i = 0; i < motes; i++) {
+      const lane = i % 3;
+      orb[i * 4] = Math.random(); orb[i * 4 + 1] = 1.5 + lane * 0.27 + (Math.random() - 0.5) * 0.07;
+      orb[i * 4 + 2] = 0.45 + lane * 0.85 + (Math.random() - 0.5) * 0.05; orb[i * 4 + 3] = (lane % 2 ? -1 : 1) * (0.5 + Math.random() * 0.5);
+    }
+    const mg = new THREE.BufferGeometry();
+    mg.setAttribute("position", new THREE.BufferAttribute(new Float32Array(motes * 3), 3));
+    mg.setAttribute("aOrb", new THREE.BufferAttribute(orb, 4));
+    mg.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 4);
+    this.moteUniforms = { uTime: { value: 0 }, uPixel: { value: pixel }, uAmp: { value: 0 }, uOpacity: { value: 0 }, uCol: { value: new THREE.Color(colB) } };
+    this.motes = new THREE.Points(mg, new THREE.ShaderMaterial({ uniforms: this.moteUniforms, vertexShader: MOTE_VERT, fragmentShader: DOT_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    this.group.add(this.halo, this.points, this.core, this.motes);
     this.cur = { x: 0, y: 0, z: 0, scale: 1, form: 0, opacity: 0, turb: 1 };
     this.target = { ...this.cur };
     this.bands = new Float32Array(BANDS);
@@ -153,6 +290,9 @@ class Voice {
     u.uTime.value = t; u.uForm.value = c.form; u.uOpacity.value = c.opacity * dim; u.uTurb.value = c.turb; u.uAmp.value = this.amp;
     u.uBands.value.set(this.bands);
     this.coreUniforms.uOpacity.value = c.opacity * c.form * dim * (0.5 + this.amp * 0.9);
+    this.halo.material.opacity = c.opacity * c.form * dim * (0.2 + this.amp * 0.5);
+    this.halo.scale.setScalar(5.4 * (1 + this.amp * 0.5));
+    const mu = this.moteUniforms; mu.uTime.value = t; mu.uAmp.value = this.amp; mu.uOpacity.value = c.opacity * c.form * dim * 0.85;
     this.group.position.set(c.x, c.y, c.z);
     this.group.scale.setScalar(Math.max(0.0001, c.scale));
     this.points.rotation.y = t * 0.07; this.points.rotation.x = Math.sin(t * 0.13) * 0.18;
@@ -166,7 +306,7 @@ class Voice {
       }
       ring.geometry.attributes.position.needsUpdate = true;
       ring.rotation.z = t * (0.05 + k * 0.03) * (k % 2 ? -1 : 1);
-      ring.material.opacity = c.opacity * c.form * dim * dim * (0.1 + this.amp * 0.9);
+      ring.material.opacity = c.opacity * c.form * dim * dim * (0.05 + this.amp * 0.9);
     });
   }
 }
@@ -175,47 +315,87 @@ export function createScene(canvas) {
   const small = Math.min(window.innerWidth, window.innerHeight) < 700;
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
-  const pixel = Math.min(window.devicePixelRatio || 1, 1.75);
+  let pixel = Math.min(window.devicePixelRatio || 1, 1.75);
   renderer.setPixelRatio(pixel);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x05060a);   // not setClearColor: a clear colour is not colour-managed in the composer
-  scene.fog = new THREE.FogExp2(0x05060a, 0.035);
   const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 80);
   camera.position.set(0, 0, 9.5);
+  const HALF_H = Math.tan(THREE.MathUtils.degToRad(18)) * 9.5;   // half the visible height at z = 0
+  const pixelUniforms = [];                                       // every uPixel, so quality changes reach all shaders
 
+  // nebula (drawn first, behind everything)
+  const nebulaU = { uTime: { value: 0 }, uAspect: { value: 1 }, uWarm: { value: 0 }, uEnergy: { value: 0 }, uScroll: { value: 0 }, uFocus: { value: new THREE.Vector2() } };
+  const nebula = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: nebulaU, vertexShader: NEBULA_VERT, fragmentShader: NEBULA_FRAG, depthTest: false, depthWrite: false }));
+  nebula.frustumCulled = false; nebula.renderOrder = -10; scene.add(nebula);
+
+  // floor of points
+  const NX = small ? 90 : 150, NZ = small ? 44 : 70, floorPos = new Float32Array(NX * NZ * 3);
+  for (let z = 0, k = 0; z < NZ; z++) for (let x = 0; x < NX; x++, k += 3) {
+    floorPos[k] = (x / (NX - 1) - 0.5) * 30; floorPos[k + 1] = -2.75; floorPos[k + 2] = 5 - (z / (NZ - 1)) * 22;
+  }
+  const floorGeo = new THREE.BufferGeometry(); floorGeo.setAttribute("position", new THREE.BufferAttribute(floorPos, 3));
+  const floorU = { uTime: { value: 0 }, uPixel: { value: pixel }, uEnergy: { value: 0 }, uOpacity: { value: 0.5 }, uWarm: { value: 0 }, uFocus: { value: new THREE.Vector2() },
+    uColA: { value: new THREE.Color("#3f9dff") }, uColB: { value: new THREE.Color("#ff7a3d") } };
+  const floor = new THREE.Points(floorGeo, new THREE.ShaderMaterial({ uniforms: floorU, vertexShader: FLOOR_VERT, fragmentShader: FLOOR_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  floor.frustumCulled = false; scene.add(floor); pixelUniforms.push(floorU.uPixel);
+
+  // the two voices
   const root = new THREE.Group(); scene.add(root);
-  const count = small ? 16000 : 44000;
-  const ref = new Voice(count, "#2a78ff", "#aeeeff", pixel);
-  const clone = new Voice(count, "#ff4320", "#ffc98a", pixel);
+  const count = small ? 16000 : 44000, glowMap = softDot();
+  const ref = new Voice(count, "#2a78ff", "#aeeeff", pixel, glowMap);
+  const clone = new Voice(count, "#ff4320", "#ffc98a", pixel, glowMap);
   root.add(ref.group, clone.group);
+  pixelUniforms.push(ref.uniforms.uPixel, clone.uniforms.uPixel, ref.moteUniforms.uPixel, clone.moteUniforms.uPixel);
+
+  // stream from reference to clone
+  const streamN = small ? 700 : 1600, streamR = new Float32Array(streamN * 4);
+  for (let i = 0; i < streamN * 4; i++) streamR[i] = Math.random();
+  const streamGeo = new THREE.BufferGeometry();
+  streamGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(streamN * 3), 3));
+  streamGeo.setAttribute("aR", new THREE.BufferAttribute(streamR, 4));
+  const streamU = { uTime: { value: 0 }, uPixel: { value: pixel }, uFlow: { value: 0 }, uFrom: { value: new THREE.Vector3() }, uTo: { value: new THREE.Vector3() },
+    uColA: { value: new THREE.Color("#8fdcff") }, uColB: { value: new THREE.Color("#ff9a5c") } };
+  const stream = new THREE.Points(streamGeo, new THREE.ShaderMaterial({ uniforms: streamU, vertexShader: STREAM_VERT, fragmentShader: STREAM_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  stream.frustumCulled = false; root.add(stream); pixelUniforms.push(streamU.uPixel);
+
+  // shockwave when a clone is finished
+  const wave = new THREE.Mesh(new THREE.RingGeometry(0.994, 1, 160), new THREE.MeshBasicMaterial({ color: 0xffc08a, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+  root.add(wave); let waveT = 1;
 
   // far dust, so the space has depth
-  const dustN = small ? 700 : 1800, dustPos = new Float32Array(dustN * 3);
+  const dustN = small ? 800 : 2200, dustPos = new Float32Array(dustN * 3), dustS = new Float32Array(dustN);
   for (let i = 0; i < dustN; i++) {
-    const r = 6 + Math.random() * 22, a = Math.random() * Math.PI * 2, b = Math.acos(2 * Math.random() - 1);
-    dustPos[i * 3] = r * Math.sin(b) * Math.cos(a); dustPos[i * 3 + 1] = r * Math.cos(b) * 0.6; dustPos[i * 3 + 2] = r * Math.sin(b) * Math.sin(a) - 6;
+    const r = 6 + Math.random() * 24, a = Math.random() * Math.PI * 2, b = Math.acos(2 * Math.random() - 1);
+    dustPos[i * 3] = r * Math.sin(b) * Math.cos(a); dustPos[i * 3 + 1] = r * Math.cos(b) * 0.7; dustPos[i * 3 + 2] = r * Math.sin(b) * Math.sin(a) - 6;
+    dustS[i] = Math.random();
   }
-  const dustGeo = new THREE.BufferGeometry(); dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
-  const dot = document.createElement("canvas"); dot.width = dot.height = 32;
-  const dg = dot.getContext("2d"), grad = dg.createRadialGradient(16, 16, 0, 16, 16, 16);
-  grad.addColorStop(0, "rgba(255,255,255,1)"); grad.addColorStop(1, "rgba(255,255,255,0)"); dg.fillStyle = grad; dg.fillRect(0, 0, 32, 32);
-  const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0x8fb0dc, size: 0.09, map: new THREE.CanvasTexture(dot), transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }));
-  scene.add(dust);
+  const dustGeo = new THREE.BufferGeometry();
+  dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3)); dustGeo.setAttribute("aS", new THREE.BufferAttribute(dustS, 1));
+  const dustU = { uTime: { value: 0 }, uPixel: { value: pixel } };
+  const dust = new THREE.Points(dustGeo, new THREE.ShaderMaterial({ uniforms: dustU, vertexShader: DUST_VERT, fragmentShader: DUST_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  dust.frustumCulled = false; scene.add(dust); pixelUniforms.push(dustU.uPixel);
 
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.75, 0.55, 0.18);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.75, 0.6, 0.2);
   composer.addPass(bloom);
+  const finish = new ShaderPass(FinishShader);
+  composer.addPass(finish);
   composer.addPass(new OutputPass());
 
-  const state = { mode: "idle", progress: 0, layout: { x: 0, y: 0, scale: 1, dim: 1 }, layoutCur: { x: 0, y: 0, scale: 1, dim: 1 }, flash: 0, orbit: 0 };
+  const state = { mode: "idle", progress: 0, flash: 0, orbit: 0, scroll: 0, flow: 0, warm: 0,
+    layout: { x: 0, y: 0, scale: 1, dim: 1, warm: 0 }, layoutCur: { x: 0, y: 0, scale: 1, dim: 1, warm: 0 } };
   const pointer = { x: 0, y: 0, cx: 0, cy: 0 };
   window.addEventListener("pointermove", (e) => { pointer.x = (e.clientX / window.innerWidth) * 2 - 1; pointer.y = (e.clientY / window.innerHeight) * 2 - 1; }, { passive: true });
 
   function resize() {
     const w = canvas.clientWidth || window.innerWidth, h = canvas.clientHeight || window.innerHeight;
+    renderer.setPixelRatio(pixel); composer.setPixelRatio(pixel);
     renderer.setSize(w, h, false); composer.setSize(w, h);
     camera.aspect = w / h; camera.updateProjectionMatrix();
+    nebulaU.uAspect.value = camera.aspect;
+    for (const u of pixelUniforms) u.value = pixel;
   }
   window.addEventListener("resize", resize); resize();
 
@@ -235,13 +415,23 @@ export function createScene(canvas) {
   }
   applyMode();
 
-  let last = performance.now(), elapsed = 0;
-  let running = true, first = true, onFirst = null;
+  // If the machine cannot keep up, render fewer pixels: it is the cheapest thing to give up.
+  const steps = [pixel, 1.25, 1, 0.8].filter((v, i) => i === 0 || v < pixel); let step = 0, slowSum = 0, slowN = 0;
+  function watchSpeed(dt) {
+    if (dt > 0.2) return;                                   // a pause, not a slow frame
+    slowSum += dt; slowN++;
+    if (slowN < 80) return;
+    const avg = slowSum / slowN; slowSum = 0; slowN = 0;
+    if (avg > 0.027 && step < steps.length - 1) { pixel = steps[++step]; resize(); }
+  }
+
+  let last = performance.now(), elapsed = 0, raf = 0;
+  let first = true, onFirst = null;
   function frame() {
-    if (!running) return;
-    requestAnimationFrame(frame);
-    const now = performance.now(), dt = Math.min((now - last) / 1000, 0.05); last = now;
-    tick(dt);
+    raf = requestAnimationFrame(frame);
+    const now = performance.now(), real = (now - last) / 1000; last = now;
+    watchSpeed(real);
+    tick(Math.min(real, 0.05));
   }
   function tick(dt) {
     elapsed += dt;
@@ -251,32 +441,64 @@ export function createScene(canvas) {
     const narrow = camera.aspect < 1;
     root.position.set(narrow ? L.x * 0.15 : L.x, narrow ? L.y + 1.2 : L.y, 0);
     root.scale.setScalar(L.scale * (narrow ? 0.72 : 1));
-    if (state.mode === "clone") state.orbit += dt * (0.5 + state.progress * 0.5);   // the pair sways while the clone forms
-    root.rotation.y = state.mode === "clone" ? Math.sin(state.orbit) * 0.5 : root.rotation.y * 0.94;
-    ref.update(t, dt, L.dim); clone.update(t + 40, dt, L.dim);
     pointer.cx += (pointer.x - pointer.cx) * 0.04; pointer.cy += (pointer.y - pointer.cy) * 0.04;
+    if (state.mode === "clone") state.orbit += dt * (0.5 + state.progress * 0.5);   // the pair sways while the clone forms
+    const turn = state.mode === "clone" ? Math.sin(state.orbit) * 0.5 : pointer.cx * 0.22;
+    root.rotation.y += (turn - root.rotation.y) * 0.06;
+    root.rotation.x += (pointer.cy * 0.12 - root.rotation.x) * 0.06;
+    ref.update(t, dt, L.dim); clone.update(t + 40, dt, L.dim);
+    const energy = ref.amp + clone.amp;
+
+    // warmth: ember comes in with the clone, and with sections that are about it
+    const modeWarm = state.mode === "clone" ? 0.25 + 0.5 * state.progress : state.mode === "result" || state.mode === "pair" ? 0.55 : 0;
+    state.warm += (Math.max(L.warm, modeWarm) - state.warm) * k;
+    nebulaU.uTime.value = t; nebulaU.uWarm.value = state.warm; nebulaU.uEnergy.value = energy; nebulaU.uScroll.value = state.scroll;
+    nebulaU.uFocus.value.set(root.position.x / (2 * HALF_H), root.position.y / (2 * HALF_H));
+    floorU.uTime.value = t; floorU.uEnergy.value = energy; floorU.uWarm.value = state.warm; floorU.uOpacity.value = 0.22 + 0.33 * L.dim;
+    floorU.uFocus.value.set(root.position.x, 0);
+
+    state.flow += ((state.mode === "clone" ? 1 : 0) - state.flow) * k;
+    streamU.uTime.value = t; streamU.uFlow.value = state.flow;
+    streamU.uFrom.value.copy(ref.group.position); streamU.uTo.value.copy(clone.group.position);
+    stream.visible = state.flow > 0.01;
+
+    if (waveT < 1) {
+      waveT = Math.min(1, waveT + dt / 1.5);
+      const e = 1 - Math.pow(1 - waveT, 3);
+      wave.position.copy(clone.group.position); wave.scale.setScalar(0.7 + e * 4.2);
+      wave.material.opacity = Math.pow(1 - waveT, 2) * 0.55;
+    }
+    wave.visible = waveT < 1;
+
     if (!reduced) { camera.position.x = pointer.cx * 0.55; camera.position.y = -pointer.cy * 0.35; }
     camera.lookAt(0, 0, 0);
-    dust.rotation.y = t * 0.012; dust.rotation.x = pointer.cy * 0.03;
+    dustU.uTime.value = t;
+    dust.rotation.y = t * 0.012; dust.rotation.x = pointer.cy * 0.03; dust.position.y = state.scroll * 7;
     state.flash *= 0.94;
-    bloom.strength = 0.75 + state.flash * 1.8 + (ref.amp + clone.amp) * 0.3;
+    bloom.strength = 0.75 + state.flash * 1.8 + energy * 0.3;
+    finish.uniforms.uTime.value = t; finish.uniforms.uFringe.value = 0.012 + state.flash * 0.1 + energy * 0.01;
     composer.render();
     if (first) { first = false; onFirst && onFirst(); }
   }
-  document.addEventListener("visibilitychange", () => { running = !document.hidden; if (running) { last = performance.now(); frame(); } });
-  requestAnimationFrame(frame);
+  document.addEventListener("visibilitychange", () => {
+    cancelAnimationFrame(raf);
+    if (!document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }
+  });
+  raf = requestAnimationFrame(frame);
 
   return {
     onFirstFrame(fn) { if (!first) fn(); else onFirst = fn; },
     setLayout(l) { Object.assign(state.layout, l); },
     setMode(mode) { state.mode = mode; applyMode(); },
     setProgress(p) { state.progress = Math.max(0, Math.min(1, p)); applyMode(); },
+    /** How far down the page the reader is, 0 to 1: the dust and the nebula drift with it. */
+    setScroll(v) { state.scroll = v; },
     feed(which, analyser) { (which === "clone" ? clone : ref).feed(analyser); },
-    flash() { state.flash = 1; },
+    flash() { state.flash = 1; waveT = 0; },
     /** World position (on the z = 0 plane) under a point of the window, for placing the orbs. */
     worldAt(px, py) {
-      const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z, halfW = halfH * camera.aspect;
-      return { x: ((px / window.innerWidth) * 2 - 1) * halfW, y: -((py / window.innerHeight) * 2 - 1) * halfH };
+      const halfW = HALF_H * camera.aspect;
+      return { x: ((px / window.innerWidth) * 2 - 1) * halfW, y: -((py / window.innerHeight) * 2 - 1) * HALF_H };
     },
     get mode() { return state.mode; },
     /** Step the animation by hand (used when the page is in the background, where frames do not run). */

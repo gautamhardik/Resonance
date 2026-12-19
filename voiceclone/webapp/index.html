@@ -16,33 +16,44 @@
 <body>
 <canvas id="stage" aria-hidden="true"></canvas>
 <div class="vignette" aria-hidden="true"></div>
-<div class="grain" aria-hidden="true"></div>
+<div class="spot" id="spot" aria-hidden="true"></div>
 
 <div id="loader" role="status" aria-label="Loading">
   <div class="loader-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <b id="loadPct">0</b>
   <p>Warming up the stage</p>
 </div>
 
 <header class="nav" id="nav">
-  <a class="brand" href="#hero" aria-label="Voice Cloning Studio, back to top">
-    <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-    <span>Voice Cloning Studio</span>
-  </a>
-  <nav aria-label="Sections">
-    <a href="#studio">Studio</a>
-    <a href="#evidence">Evidence</a>
-    <a href="#detect">Detector</a>
-    <a href="#safeguards">Safeguards</a>
-  </nav>
-  <a class="btn btn-small" href="#studio">Clone a voice</a>
+  <div class="nav-shell">
+    <a class="brand" href="#hero" aria-label="Voice Cloning Studio, back to top">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span>Voice Cloning Studio</span>
+    </a>
+    <nav id="navLinks" aria-label="Sections">
+      <i class="nav-pill" aria-hidden="true"></i>
+      <a href="#studio">Studio</a>
+      <a href="#evidence">Evidence</a>
+      <a href="#detect">Detector</a>
+      <a href="#safeguards">Safeguards</a>
+    </nav>
+    <a class="nav-cta" href="#studio"><span>Clone a voice</span><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></a>
+    <button type="button" class="menu-btn" id="menuBtn" aria-label="Open the menu" aria-expanded="false" aria-controls="menu"><i></i><i></i></button>
+  </div>
 </header>
-<div class="scrollbar" aria-hidden="true"><i id="scrollbar"></i></div>
+<div class="menu" id="menu" inert>
+  <a href="#studio" style="--i:0"><span>01</span>Studio</a>
+  <a href="#evidence" style="--i:1"><span>02</span>Evidence</a>
+  <a href="#detect" style="--i:2"><span>03</span>Detector</a>
+  <a href="#safeguards" style="--i:3"><span>04</span>Safeguards</a>
+</div>
+<nav class="rail" id="rail" aria-label="Where you are on the page"></nav>
 
 <main>
 <!-- ================================ HERO ================================ -->
-<section id="hero" class="hero" data-orb="1.75,0.05,1.0,1">
+<section id="hero" class="hero" data-orb="1.75,0.05,1.0,1,0" data-name="Top">
   <div class="hero-copy">
-    <p class="eyebrow reveal">Zero-shot voice cloning · runs on your own machine</p>
+    <p class="eyebrow reveal"><i class="live" aria-hidden="true"></i>Zero-shot voice cloning · runs on your own machine</p>
     <h1 class="display" id="headline">
       <span class="line"><span class="word">Ten</span> <span class="word">seconds</span> <span class="word">of</span> <span class="word">a</span> <span class="word ice">voice.</span></span>
       <span class="line"><span class="word">Any</span> <span class="word">sentence</span> <span class="word">you</span> <span class="word ember">type.</span></span>
@@ -52,24 +63,34 @@
       <a class="btn btn-primary" href="#studio"><span>Open the studio</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       <a class="btn btn-ghost" href="#evidence">See how close it gets</a>
     </div>
-    <ul class="legend reveal" aria-label="Colour key">
+    <div class="hero-foot reveal">
+      <button type="button" class="btn btn-listen" id="heroPlay" hidden><i aria-hidden="true"><svg viewBox="0 0 24 24"><path class="i-play" d="M8 5v14l11-7z"/><path class="i-pause" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></i><span id="heroPlayText">Hear a voice, then its clone</span></button>
+    <ul class="legend" aria-label="Colour key">
       <li><i class="dot ice"></i>Reference voice</li>
       <li><i class="dot ember"></i>Cloned voice</li>
     </ul>
+    </div>
   </div>
   <dl class="hero-stats reveal">
-    <div><dt>78%</dt><dd>of the way from a stranger's voice to the speaker's own</dd></div>
-    <div><dt>2.5%</dt><dd>word errors, close to real speech at 1.3%</dd></div>
-    <div><dt>0 / 4,528</dt><dd>real recordings wrongly flagged as AI</dd></div>
+    <div><dt><span data-count="78">78</span><small>%</small></dt><dd>of the way from a stranger's voice to the speaker's own</dd></div>
+    <div><dt><span data-count="2.5" data-dec="1">2.5</span><small>%</small></dt><dd>word errors, close to real speech at 1.3%</dd></div>
+    <div><dt>0 <small>/</small> <span data-count="4528">4,528</span></dt><dd>real recordings wrongly flagged as AI</dd></div>
     <div><dt>MIT</dt><dd>licensed model: Chatterbox by Resemble AI</dd></div>
   </dl>
-  <a class="scroll-cue" href="#studio" aria-label="Scroll to the studio"><i></i></a>
+  <a class="scroll-cue" href="#studio" aria-label="Scroll to the studio"><span>Scroll</span><i></i></a>
 </section>
 
+<div class="marquee" aria-hidden="true">
+  <div class="marquee-track">
+    <span>Consent first</span><span>Watermarked</span><span>Measured on unheard sentences</span><span>MIT-licensed model</span><span>Runs on your machine</span><span>Nothing kept</span>
+    <span>Consent first</span><span>Watermarked</span><span>Measured on unheard sentences</span><span>MIT-licensed model</span><span>Runs on your machine</span><span>Nothing kept</span>
+  </div>
+</div>
+
 <!-- ================================ STUDIO ================================ -->
-<section id="studio" class="studio" data-orb="1.9,0,0.9,1">
+<section id="studio" class="studio" data-orb="1.9,0,0.9,1,0.08" data-name="Studio">
   <div class="section-head reveal">
-    <p class="eyebrow">The studio</p>
+    <p class="eyebrow"><b>01</b>The studio</p>
     <h2>Clone a voice in three steps</h2>
   </div>
 
@@ -225,9 +246,9 @@
 </section>
 
 <!-- ================================ EVIDENCE ================================ -->
-<section id="evidence" class="evidence" data-orb="-2.7,-0.5,0.95,0.5">
+<section id="evidence" class="evidence" data-orb="-2.7,-0.5,0.95,0.5,0.7" data-name="Evidence">
   <div class="section-head reveal">
-    <p class="eyebrow">Evidence</p>
+    <p class="eyebrow"><b>02</b>Evidence</p>
     <h2>Measured, not claimed</h2>
     <p class="lede">Each model heard ten seconds of a speaker, then spoke 30 sentences it had never heard them say. A speaker-recognition model scored every clone against the speaker's real recordings of other sentences.</p>
   </div>
@@ -249,29 +270,38 @@
   </div>
 
   <div class="cards">
-    <article class="card glass reveal">
-      <p class="big">+0.124</p>
+    <article class="card glass tilt reveal">
+      <p class="card-top"><b>01</b><span>Accents</span></p>
+      <p class="big">+<span data-count="0.124" data-dec="3">0.124</span></p>
       <h3>Accents hold up</h3>
       <p>On Indian, Scottish and Canadian English speakers, Chatterbox stays ahead of XTTS-v2 by this much. One speaker per accent, so treat it as a spot check.</p>
+      <ul class="tags"><li>Indian</li><li>Scottish</li><li>Canadian</li></ul>
+      <i class="glow" aria-hidden="true"></i>
     </article>
-    <article class="card glass reveal">
-      <p class="big">−0.08 to −0.23</p>
+    <article class="card glass tilt reveal">
+      <p class="card-top"><b>02</b><span>Noise</span></p>
+      <p class="big">−0.08 <small>to</small> −0.23</p>
       <h3>Noise costs similarity</h3>
       <p>Hiss, background chatter and room echo in the voice sample all lower the match. Record somewhere quiet; cleaning the audio afterwards made clones worse.</p>
+      <ul class="tags"><li>Hiss</li><li>Chatter</li><li>Echo</li></ul>
+      <i class="glow" aria-hidden="true"></i>
     </article>
-    <article class="card glass reveal">
-      <p class="big">1 metric</p>
+    <article class="card glass tilt reveal">
+      <p class="card-top"><b>03</b><span>Limits</span></p>
+      <p class="big">1 <small>metric</small></p>
       <h3>Know the limits</h3>
       <p>These scores come from one automatic measure on studio-quality English speech. Nobody has run a listening panel, and single clips vary from run to run.</p>
+      <ul class="tags"><li>No listening panel</li><li>English only</li></ul>
+      <i class="glow" aria-hidden="true"></i>
     </article>
   </div>
 </section>
 
 <!-- ================================ DETECTOR ================================ -->
-<section id="detect" class="detect" data-orb="2.0,0,0.85,0.8">
+<section id="detect" class="detect" data-orb="2.0,0,0.85,0.8,0.15" data-name="Detector">
   <div class="detect-grid">
     <div class="section-head reveal">
-      <p class="eyebrow">Detector</p>
+      <p class="eyebrow"><b>03</b>Detector</p>
       <h2>Was this made here?</h2>
       <p class="lede">Every clone carries an inaudible AudioSeal watermark with this studio's ID. Drop in any audio file to check for it.</p>
       <ul class="ticks">
@@ -297,32 +327,43 @@
 </section>
 
 <!-- ================================ SAFEGUARDS ================================ -->
-<section id="safeguards" class="safeguards" data-orb="0,-0.2,1.5,0.35">
+<section id="safeguards" class="safeguards" data-orb="0,-0.2,1.5,0.35,0.45" data-name="Safeguards">
   <div class="section-head reveal">
-    <p class="eyebrow">Safeguards</p>
+    <p class="eyebrow"><b>04</b>Safeguards</p>
     <h2>Built to be hard to misuse</h2>
   </div>
   <div class="pillars">
-    <article class="reveal">
+    <article class="pillar glass tilt reveal">
+      <span class="no">01</span>
+      <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.4-3 7.6-7 9-4-1.400-7-4.600-7-9V6z"/><path d="M9 12l2.200 2.200L15 10.500"/></svg></span>
       <h3>Consent first</h3>
       <p>Nothing is cloned until you confirm permission. With spoken consent, the speaker reads a random phrase and the studio checks both the words and the voice.</p>
     </article>
-    <article class="reveal">
+    <article class="pillar glass tilt reveal">
+      <span class="no">02</span>
+      <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12h2l2-5 3 10 3-13 3 11 2-3h3"/></svg></span>
       <h3>Always labelled</h3>
       <p>Each clone is watermarked twice, by this studio and by the model, and tagged as AI-generated in the file itself.</p>
     </article>
-    <article class="reveal">
+    <article class="pillar glass tilt reveal">
+      <span class="no">03</span>
+      <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 7v5l3 2"/><path d="M3.500 9a9 9 0 1 1-.400 4"/><path d="M3 4v5h5"/></svg></span>
       <h3>Nothing kept</h3>
       <p>Your recordings are deleted as soon as a clone is made, and clones are deleted after an hour. Everything runs on this machine.</p>
     </article>
-    <article class="reveal">
+    <article class="pillar glass tilt reveal">
+      <span class="no">04</span>
+      <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.500v.100"/></svg></span>
       <h3>Honest about gaps</h3>
       <p>A determined person can strip a watermark, and a good clone from another tool can pass the voice check. These measures stop casual misuse, not every attack.</p>
     </article>
   </div>
   <footer class="foot">
-    <p>Tinkering Lab Winter Projects 2026 · Hardik Gautam</p>
-    <p>Cloning: <a id="licenseLink" href="https://github.com/resemble-ai/chatterbox/blob/master/LICENSE" target="_blank" rel="noopener">Chatterbox</a> (Resemble AI, MIT) · Watermark: AudioSeal (Meta, MIT) · Similarity: SpeechBrain ECAPA · Voices: CMU ARCTIC · 3D: Three.js (MIT)</p>
+    <p class="wordmark" aria-hidden="true">Voice Cloning Studio</p>
+    <div class="foot-row">
+      <p>Tinkering Lab Winter Projects 2026 · Hardik Gautam</p>
+      <p>Cloning: <a id="licenseLink" href="https://github.com/resemble-ai/chatterbox/blob/master/LICENSE" target="_blank" rel="noopener">Chatterbox</a> (Resemble AI, MIT) · Watermark: AudioSeal (Meta, MIT) · Similarity: SpeechBrain ECAPA · Voices: CMU ARCTIC · 3D: Three.js (MIT)</p>
+    </div>
   </footer>
 </section>
 </main>

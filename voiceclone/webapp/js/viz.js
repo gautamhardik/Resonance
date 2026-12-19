@@ -71,7 +71,7 @@ export class Spectro3D {
     });
     const end = () => { drag = null; };
     canvas.addEventListener("pointerup", end); canvas.addEventListener("pointercancel", end);
-    canvas.addEventListener("wheel", (e) => { if (!e.ctrlKey) return; e.preventDefault(); this.dist = Math.max(7, Math.min(18, this.dist + e.deltaY * 0.01)); }, { passive: false });
+    canvas.addEventListener("wheel", (e) => { if (!e.ctrlKey) return; e.preventDefault(); this.dist = Math.max(7, Math.min(16, this.dist + e.deltaY * 0.01)); }, { passive: false });
     this.resize = this.resize.bind(this); window.addEventListener("resize", this.resize);
   }
 
@@ -140,7 +140,7 @@ export class Spectro3D {
         });
       }
       if (this.auto) this.yaw = -0.5 + Math.sin(performance.now() / 4200) * 0.32;
-      const cp = Math.cos(this.pitch), dist = this.dist * Math.max(1, 1.1 / this.camera.aspect);   // a narrow canvas needs more distance
+      const cp = Math.cos(this.pitch), dist = this.dist * Math.max(1, 1.7 / this.camera.aspect);   // a narrow canvas needs more distance
       this.camera.position.set(Math.sin(this.yaw) * cp * dist, Math.sin(this.pitch) * dist, Math.cos(this.yaw) * cp * dist);
       this.camera.lookAt(0, 0, 0);
       this.renderer.render(this.scene, this.camera);

@@ -51,7 +51,7 @@ python week3/studio.py                                    # open http://127.0.0.
 pytest                                                    # "-m 'not slow'" skips the tests that load models
 ```
 The studio is a single-page web app (`voiceclone/webapp/`, plain HTML, CSS and JavaScript, no build step) served by the same FastAPI process as the API:
-- **Voice stage:** a 3D scene (Three.js) with two particle spheres, blue for the voice sample and orange for the clone. They move with the audio that is playing or being recorded, and the clone forms as the job progresses.
+- **Voice stage:** a 3D scene (Three.js) with two particle spheres, blue for the voice sample and orange for the clone. They move with the audio that is playing or being recorded, and the clone forms as the job progresses. Around them: a slow nebula, a floor of points that ripples with the sound, a stream of particles from the sample to the clone while it is made, bloom, and film grain. The scene lowers its resolution by itself on slow graphics hardware.
 - **Three steps:** choose a voice (an example, a microphone recording or a file), type the text, confirm consent. Cloning runs as a background job with a progress read-out.
 - **Result:** a similarity gauge on the measured scale, A/B playback, the two Mel-spectrograms as 3D landscapes or flat heat maps with the pitch line, and the download.
 - **Also on the page:** the benchmark results with real-versus-clone samples, the watermark detector, and the safeguards.
