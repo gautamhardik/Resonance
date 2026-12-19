@@ -2,25 +2,25 @@
 // the page background, and the colours of the 3D stage (neb = the three nebula colours, lum = how bright the nebula is). applyTheme() sets the CSS variables on <html>
 // and hands the stage and the spectrogram their colours.
 export const THEMES = {
-  midnight: {
-    label: "Midnight", note: "Ice blue and ember orange on navy",
-    a: "#7fe3ff", aDeep: "#2f8dff", aLight: "#d3f7ff", b: "#ff8a4c", bDeep: "#ff3d2e", bLight: "#ffd3b0",
-    ink: "#05060a", bg: "#0a0e1c", neb: ["#2f8dff", "#0aa5a8", "#ff3d2e"], lum: 0.8, panel: ["38, 50, 78", "18, 25, 42"], onA: "#06121a",
-  },
   aurora: {
     label: "Aurora", note: "Mint green and violet on deep teal",
     a: "#6ff5c2", aDeep: "#10b981", aLight: "#d9fff1", b: "#c79bff", bDeep: "#8b4dff", bLight: "#eedfff",
     ink: "#03080a", bg: "#04131a", neb: ["#10b981", "#1e7bd0", "#8b4dff"], lum: 0.62, panel: ["24, 58, 62", "10, 28, 34"], onA: "#03170f",
   },
-  sunset: {
-    label: "Sunset", note: "Gold and rose on dark plum",
-    a: "#ffd166", aDeep: "#ff9a1f", aLight: "#fff1cc", b: "#ff6b9a", bDeep: "#e0286d", bLight: "#ffd5e3",
-    ink: "#0a0508", bg: "#160a16", neb: ["#c2185b", "#6d28d9", "#ff7a1a"], lum: 0.6, panel: ["70, 40, 62", "34, 18, 32"], onA: "#1c1200",
-  },
   orchid: {
     label: "Orchid", note: "Periwinkle and pink on indigo",
     a: "#a9b8ff", aDeep: "#5b6dff", aLight: "#e3e8ff", b: "#ff7ad9", bDeep: "#e0329f", bLight: "#ffd8f4",
     ink: "#06051a", bg: "#0b0920", neb: ["#4f5bff", "#7a3fe0", "#e0329f"], lum: 0.55, panel: ["46, 42, 96", "22, 18, 52"], onA: "#0a0d2a",
+  },
+  royal: {
+    label: "Royal", note: "Sapphire blue and gold on deep navy",
+    a: "#7db4ff", aDeep: "#2563eb", aLight: "#dbe9ff", b: "#ffd36b", bDeep: "#f0a51a", bLight: "#fff3cf",
+    ink: "#04060f", bg: "#070b1c", neb: ["#1d4ed8", "#3b3fb8", "#b9770a"], lum: 0.42, panel: ["30, 42, 84", "14, 20, 44"], onA: "#061030",
+  },
+  crimson: {
+    label: "Crimson", note: "White and red on black",
+    a: "#f4f1ee", aDeep: "#a89f9a", aLight: "#ffffff", b: "#ff4d5e", bDeep: "#d90f2b", bLight: "#ffd0d5",
+    ink: "#080506", bg: "#0e0708", neb: ["#7a1420", "#3a2a30", "#e0142e"], lum: 0.3, panel: ["58, 38, 42", "26, 16, 19"], onA: "#140a0b",
   },
   graphite: {
     label: "Graphite", note: "White and lime on neutral black",
@@ -28,6 +28,8 @@ export const THEMES = {
     ink: "#060708", bg: "#0a0b0d", neb: ["#5d6b82", "#39424f", "#74c80a"], lum: 0.36, panel: ["46, 50, 58", "20, 22, 27"], onA: "#0b0d10",
   },
 };
+
+const DEFAULT = "orchid";      // used until the reader picks one
 
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const mixRgb = (x, y, t) => x.map((v, i) => Math.round(v + (y[i] - v) * t));
@@ -42,11 +44,12 @@ export function currentTheme() {
   const asked = new URLSearchParams(location.search).get("theme");
   let saved = null;
   try { saved = localStorage.getItem("theme"); } catch { /* private mode */ }
-  return THEMES[asked] ? asked : THEMES[saved] ? saved : "midnight";
+  return THEMES[asked] ? asked : THEMES[saved] ? saved : DEFAULT;
 }
 
 export function applyTheme(name, { scene, viz } = {}) {
-  const t = THEMES[name] || THEMES.midnight, s = document.documentElement.style;
+  if (!THEMES[name]) name = DEFAULT;
+  const t = THEMES[name], s = document.documentElement.style;
   document.documentElement.dataset.theme = name;
   const set = { "--ice": t.a, "--ice-deep": t.aDeep, "--ice-light": t.aLight, "--ice-rgb": rgb(t.a).join(", "),
     "--ember": t.b, "--ember-deep": t.bDeep, "--ember-light": t.bLight, "--ember-rgb": rgb(t.b).join(", "),
