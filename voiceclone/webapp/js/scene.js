@@ -108,12 +108,21 @@ void main(){
   float n = fbm(w * 1.5 + q * 1.9 + vec2(0., t * .5));
   float m = fbm(w * 1.1 - q * 1.6 + 9. + vec2(t * .6, 0.));
   vec2 d = p - uFocus; float glow = exp(-dot(d, d) * 2.2);
-  vec3 ice = vec3(.008, .040, .105), ember = vec3(.105, .028, .010), deep = vec3(.0015, .0020, .0042);
-  vec3 col = deep;
-  col += ice * smoothstep(.44, .92, n) * (.42 + .8 * glow) * (1. - uWarm * .65);
-  col += ember * smoothstep(.46, .92, m) * (.08 + .8 * uWarm);
-  col += mix(ice, ember, uWarm) * glow * (.22 + uEnergy * 1.4);
-  col *= 1. - .6 * smoothstep(.28, 1.05, length(p * vec2(.78, 1.)));
+  vec3 ice = vec3(.010, .055, .150), teal = vec3(.003, .075, .085), ember = vec3(.160, .042, .014), deep = vec3(.0028, .0042, .0100);
+  // a base that is lighter towards the top, like a sky, so the page never sits on flat black
+  vec3 col = deep + vec3(.0010, .0032, .0090) * smoothstep(-.7, .7, p.y);
+  // with a clone present, blue keeps the reference side and orange takes the clone side, so the two do not mix to grey
+  float side = smoothstep(-.55, .55, d.x);
+  col += ice * smoothstep(.44, .86, n) * (.62 + .8 * glow) * mix(1., 1.25 - 1.05 * side, uWarm);
+  col += teal * smoothstep(.52, .92, fbm(w * .9 + q + 21.)) * (.5 - uWarm * .4);
+  col += ember * smoothstep(.44, .88, m) * (.10 + 1.1 * uWarm * (.25 + side));
+  // two slow ribbons of light that cross the view
+  float r1 = (w.y - .16 - .22 * (fbm(vec2(w.x * .7 + t * 1.6, t)) - .5)) * 3.2;
+  float r2 = (w.y + .30 - .26 * (fbm(vec2(w.x * .6 - t * 1.3, t + 7.)) - .5)) * 2.6;
+  col += mix(vec3(.010, .050, .105), mix(vec3(.010, .050, .105), vec3(.110, .036, .016), side), uWarm) * exp(-r1 * r1) * (.4 + .6 * n);
+  col += mix(vec3(.005, .040, .058), mix(vec3(.005, .040, .058), vec3(.080, .022, .020), side), uWarm) * exp(-r2 * r2) * (.3 + .6 * m);
+  col += mix(ice, mix(ice, ember, side), uWarm) * glow * (.38 + uEnergy * 1.4);
+  col *= 1. - .4 * smoothstep(.32, 1.12, length(p * vec2(.78, 1.)));
   gl_FragColor = vec4(col, 1.);
 }`;
 
@@ -163,7 +172,7 @@ void main(){
   float big = aS * aS * aS;
   gl_PointSize = uPixel * (34. + 190. * big * big) / -mv.z;
   float tw = sin(uTime * (.5 + aS * 2.2) + aS * 50.); tw = .4 + .6 * tw * tw;
-  vA = tw * mix(.75, .16, big) * smoothstep(34., 12., -mv.z);
+  vA = tw * mix(.95, .2, big) * smoothstep(34., 12., -mv.z);
   vC = mix(vec3(.55, .72, 1.), vec3(1., .72, .5), step(.84, fract(aS * 9.7)));
 }`;
 const DUST_FRAG = /* glsl */ `varying float vA; varying vec3 vC;
@@ -378,7 +387,7 @@ export function createScene(canvas) {
 
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.75, 0.6, 0.2);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.75, 0.6, 0.26);
   composer.addPass(bloom);
   const finish = new ShaderPass(FinishShader);
   composer.addPass(finish);
@@ -454,7 +463,7 @@ export function createScene(canvas) {
     state.warm += (Math.max(L.warm, modeWarm) - state.warm) * k;
     nebulaU.uTime.value = t; nebulaU.uWarm.value = state.warm; nebulaU.uEnergy.value = energy; nebulaU.uScroll.value = state.scroll;
     nebulaU.uFocus.value.set(root.position.x / (2 * HALF_H), root.position.y / (2 * HALF_H));
-    floorU.uTime.value = t; floorU.uEnergy.value = energy; floorU.uWarm.value = state.warm; floorU.uOpacity.value = 0.22 + 0.33 * L.dim;
+    floorU.uTime.value = t; floorU.uEnergy.value = energy; floorU.uWarm.value = state.warm; floorU.uOpacity.value = 0.34 + 0.4 * L.dim;
     floorU.uFocus.value.set(root.position.x, 0);
 
     state.flow += ((state.mode === "clone" ? 1 : 0) - state.flow) * k;
