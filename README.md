@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/gautamhardik/Voice-Cloning_TL/actions/workflows/tests.yml"><img src="https://github.com/gautamhardik/Voice-Cloning_TL/actions/workflows/tests.yml/badge.svg" alt="tests"></a>
+  <a href="https://github.com/gautamhardik/Resonance/actions/workflows/tests.yml"><img src="https://github.com/gautamhardik/Resonance/actions/workflows/tests.yml/badge.svg" alt="tests"></a>
   <img src="https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-3776AB?logo=python&logoColor=white" alt="Python 3.10 to 3.12">
   <img src="https://img.shields.io/badge/model-Chatterbox-c8ff4d?labelColor=111" alt="Chatterbox">
   <img src="https://img.shields.io/badge/watermark-AudioSeal-e6e6e2?labelColor=111" alt="AudioSeal">
@@ -162,8 +162,8 @@ flowchart LR
 ## 🚀 Quick start
 
 ```bash
-git clone https://github.com/gautamhardik/Voice-Cloning_TL.git
-cd Voice-Cloning_TL
+git clone https://github.com/gautamhardik/Resonance.git
+cd Resonance
 python -m venv .venv && .venv\Scripts\activate          # Python 3.11
 pip install -r requirements-lock-windows-cpu.txt --extra-index-url https://download.pytorch.org/whl/cpu
 pip install -e . --no-deps
