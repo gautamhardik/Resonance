@@ -35,7 +35,7 @@ export const THEMES = {
   },
 };
 
-const DEFAULT = "orchid";      // used until the reader picks one
+const DEFAULT = "graphite2";   // used until the reader picks one
 
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const mixRgb = (x, y, t) => x.map((v, i) => Math.round(v + (y[i] - v) * t));
