@@ -27,6 +27,12 @@ export const THEMES = {
     a: "#eef2f8", aDeep: "#8f9db5", aLight: "#ffffff", b: "#c8ff4d", bDeep: "#74c80a", bLight: "#f0ffc8",
     ink: "#060708", bg: "#0a0b0d", neb: ["#5d6b82", "#39424f", "#74c80a"], lum: 0.36, panel: ["46, 50, 58", "20, 22, 27"], onA: "#0b0d10",
   },
+  graphite2: {
+    label: "Graphite II", note: "Silver and lime on black, with a grid floor (preview of the refined Graphite)",
+    a: "#f2f5fa", aDeep: "#93a4bd", aLight: "#ffffff", b: "#c8ff4d", bDeep: "#74c80a", bLight: "#f0ffc8",
+    ink: "#040506", bg: "#050608", neb: ["#3f628f", "#22344e", "#74c80a"], lum: 0.34, panel: ["30, 33, 40", "11, 12, 15"], panelAlpha: 0.72, onA: "#0b0d10",
+    orb: ["#6f93c9", "#ffffff", "#63b800", "#eaffb0"], grid: 0.32,
+  },
 };
 
 const DEFAULT = "orchid";      // used until the reader picks one
@@ -54,10 +60,11 @@ export function applyTheme(name, { scene, viz } = {}) {
   const set = { "--ice": t.a, "--ice-deep": t.aDeep, "--ice-light": t.aLight, "--ice-rgb": rgb(t.a).join(", "),
     "--ember": t.b, "--ember-deep": t.bDeep, "--ember-light": t.bLight, "--ember-rgb": rgb(t.b).join(", "),
     "--ink": t.ink, "--on-ice": t.onA,
-    "--panel": `linear-gradient(180deg, rgba(${t.panel[0]}, 0.5), rgba(${t.panel[1]}, 0.52))`, "--panel-flat": `rgba(${t.panel[1]}, 0.55)` };
+    "--panel": `linear-gradient(180deg, rgba(${t.panel[0]}, ${t.panelAlpha ?? 0.5}), rgba(${t.panel[1]}, ${(t.panelAlpha ?? 0.5) + 0.02}))`, "--panel-flat": `rgba(${t.panel[1]}, ${(t.panelAlpha ?? 0.5) + 0.05})` };
   for (const k in set) s.setProperty(k, set[k]);
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t.ink);
-  scene?.setPalette?.({ bg: t.bg, a: t.neb[0], mid: t.neb[1], b: t.neb[2], lum: t.lum, refA: t.aDeep, refB: t.aLight, cloneA: t.bDeep, cloneB: t.bLight, accentA: t.a, accentB: t.b });
+  scene?.setPalette?.({ bg: t.bg, a: t.neb[0], mid: t.neb[1], b: t.neb[2], lum: t.lum, grid: t.grid ?? 0,
+    refA: t.orb?.[0] ?? t.aDeep, refB: t.orb?.[1] ?? t.aLight, cloneA: t.orb?.[2] ?? t.bDeep, cloneB: t.orb?.[3] ?? t.bLight, accentA: t.a, accentB: t.b });
   viz?.setPalettes?.({ ice: ramp(t.aDeep, t.a, t.aLight), ember: ramp(t.bDeep, t.b, t.bLight) }, { ice: t.a, ember: t.b });
   try { localStorage.setItem("theme", name); } catch { /* private mode */ }
   return t;

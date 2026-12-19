@@ -418,6 +418,21 @@ textarea::placeholder { color: #66708a; }
 .foot-row { padding-top: 22px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 30px; font-size: 13.5px; color: var(--muted); }
 .foot a { color: var(--text); text-underline-offset: 3px; }
 
+/* Graphite II: lime is kept for the clone and the main action; panes are darker with a white top edge */
+[data-theme="graphite2"] .btn-primary, [data-theme="graphite2"] .nav-cta { background: linear-gradient(120deg, #eaffad 0%, var(--ember) 50%, #9be31c 100%); background-size: 190% 100%; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35) inset, 0 14px 44px -14px rgba(var(--ember-rgb), 0.75); }
+[data-theme="graphite2"] .btn-primary:hover, [data-theme="graphite2"] .nav-cta:hover { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.45) inset, 0 20px 56px -12px rgba(var(--ember-rgb), 0.9); }
+[data-theme="graphite2"] .nav-cta i { color: var(--ember); }
+[data-theme="graphite2"] .glass { box-shadow: 0 50px 120px -60px #000, 0 1px 0 rgba(255, 255, 255, 0.12) inset; }
+[data-theme="graphite2"] .glass::after { background: linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.05) 38%, rgba(255, 255, 255, 0.04)); transition: opacity 0.4s; }
+[data-theme="graphite2"] .glass:hover::after { background: linear-gradient(150deg, rgba(var(--ember-rgb), 0.85), rgba(255, 255, 255, 0.08) 42%, rgba(255, 255, 255, 0.04) 70%, rgba(var(--ember-rgb), 0.4)); }
+[data-theme="graphite2"] .glass::before { background: radial-gradient(460px circle at var(--mx, 50%) var(--my, -20%), rgba(var(--ember-rgb), 0.09), transparent 60%); }
+[data-theme="graphite2"] .tilt:hover { box-shadow: 0 60px 120px -50px #000, 0 0 60px -26px rgba(var(--ember-rgb), 0.5), 0 1px 0 rgba(255, 255, 255, 0.14) inset; }
+[data-theme="graphite2"] .eyebrow, [data-theme="graphite2"] .card-top b { color: #dfe5ee; }
+[data-theme="graphite2"] .steps button.is-active b, [data-theme="graphite2"] .check input:checked ~ .box { background: var(--ember); border-color: var(--ember); }
+[data-theme="graphite2"] .nav-shell::after, [data-theme="graphite2"] .rail a.is-current i { background: var(--ember); }
+[data-theme="graphite2"] .rail a.is-current i { box-shadow: 0 0 14px rgba(var(--ember-rgb), 0.8); }
+[data-theme="graphite2"] .card .big { background: linear-gradient(100deg, #ffffff 0%, #dfe5ee 55%, var(--ember) 100%); background-size: 170% 100%; background-position: 25% 0; -webkit-background-clip: text; background-clip: text; }
+
 /* the colour picker (bottom left): one two-colour dot per theme */
 .themes { position: fixed; left: 18px; bottom: 18px; z-index: 35; display: flex; align-items: center; gap: 8px; padding: 8px 12px 8px 14px; border-radius: 999px; background: rgba(10, 13, 22, 0.72); border: 1px solid var(--line-strong); backdrop-filter: blur(18px); box-shadow: 0 16px 50px -20px #000; }
 .themes > span { font: 500 10.5px/1 var(--mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); margin-right: 4px; min-width: 76px; }

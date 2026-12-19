@@ -144,6 +144,21 @@ const FLOOR_FRAG = /* glsl */ `uniform vec3 uColA, uColB; uniform float uWarm; v
 void main(){ float d = length(gl_PointCoord - .5); float a = smoothstep(.5, .1, d) * vA;
   vec3 col = mix(mix(uColA, uColB, uWarm), vec3(1.), smoothstep(.04, .3, vH) * .7); gl_FragColor = vec4(col, a); }`;
 
+// Thin lines over the floor points (only some themes show them); they ride the same swells and ripple.
+const GRID_VERT = /* glsl */ `
+uniform float uTime, uEnergy, uOpacity; uniform vec2 uFocus; varying float vA; varying float vH;
+void main(){
+  vec3 p = position; float r = distance(p.xz, uFocus);
+  float swell = sin(p.x * .55 + uTime * .5) * .10 + sin(p.z * .45 - uTime * .7) * .12;
+  float rip = sin(r * 2.4 - uTime * 2.2) * exp(-r * .2) * (.10 + uEnergy * 1.2);
+  p.y += swell + rip; vH = rip;
+  vec4 mv = modelViewMatrix * vec4(p, 1.);
+  gl_Position = projectionMatrix * mv;
+  vA = smoothstep(26., 6., -mv.z) * smoothstep(15., 7., abs(p.x)) * uOpacity * (.45 + .55 * smoothstep(-.04, .14, rip));
+}`;
+const GRID_FRAG = /* glsl */ `uniform vec3 uColA, uColB; uniform float uWarm; varying float vA; varying float vH;
+void main(){ vec3 col = mix(uColA, uColB, clamp(uWarm + smoothstep(.03, .2, vH) * .8, 0., 1.)); gl_FragColor = vec4(col, vA); }`;
+
 // The stream from the reference orb to the clone while a clone is being made.
 const STREAM_VERT = /* glsl */ `
 uniform float uTime, uPixel, uFlow; uniform vec3 uFrom, uTo; attribute vec4 aR; varying float vA; varying float vT;
@@ -357,6 +372,16 @@ export function createScene(canvas) {
   const floor = new THREE.Points(floorGeo, new THREE.ShaderMaterial({ uniforms: floorU, vertexShader: FLOOR_VERT, fragmentShader: FLOOR_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
   floor.frustumCulled = false; scene.add(floor); pixelUniforms.push(floorU.uPixel);
 
+  // grid lines over the floor (opacity 0 unless the theme asks for them)
+  const GX = 41, GZ = 23, gridPos = [];
+  const gx = (i) => (i / (GX - 1) - 0.5) * 30, gz = (k) => 5 - (k / (GZ - 1)) * 22;
+  for (let k = 0; k < GZ; k++) for (let i = 0; i < GX - 1; i++) gridPos.push(gx(i), -2.75, gz(k), gx(i + 1), -2.75, gz(k));
+  for (let i = 0; i < GX; i++) for (let k = 0; k < GZ - 1; k++) gridPos.push(gx(i), -2.75, gz(k), gx(i), -2.75, gz(k + 1));
+  const gridGeo = new THREE.BufferGeometry(); gridGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(gridPos), 3));
+  const gridU = { uTime: floorU.uTime, uEnergy: floorU.uEnergy, uFocus: floorU.uFocus, uWarm: floorU.uWarm, uColA: floorU.uColA, uColB: floorU.uColB, uOpacity: { value: 0 } };
+  const grid = new THREE.LineSegments(gridGeo, new THREE.ShaderMaterial({ uniforms: gridU, vertexShader: GRID_VERT, fragmentShader: GRID_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  grid.frustumCulled = false; grid.visible = false; scene.add(grid); let gridLevel = 0;
+
   // the two voices
   const root = new THREE.Group(); scene.add(root);
   const count = small ? 16000 : 44000, glowMap = softDot();
@@ -473,6 +498,7 @@ export function createScene(canvas) {
     nebulaU.uFocus.value.set(root.position.x / (2 * HALF_H), root.position.y / (2 * HALF_H));
     floorU.uTime.value = t; floorU.uEnergy.value = energy; floorU.uWarm.value = state.warm; floorU.uOpacity.value = 0.34 + 0.4 * L.dim;
     floorU.uFocus.value.set(root.position.x, 0);
+    gridU.uOpacity.value = gridLevel * (0.35 + 0.65 * L.dim);
 
     state.flow += ((state.mode === "clone" ? 1 : 0) - state.flow) * k;
     streamU.uTime.value = t; streamU.uFlow.value = state.flow;
@@ -521,6 +547,7 @@ export function createScene(canvas) {
       floorU.uColA.value.set(c.accentA).lerp(new THREE.Color(c.refA), 0.5); floorU.uColB.value.set(c.accentB).lerp(new THREE.Color(c.cloneA), 0.5);
       streamU.uColA.value.set(c.accentA); streamU.uColB.value.set(c.accentB);
       wave.material.color.set(c.cloneB);
+      gridLevel = c.grid || 0; grid.visible = gridLevel > 0;
     },
     /** How far down the page the reader is, 0 to 1: the dust and the nebula drift with it. */
     setScroll(v) { state.scroll = v; },
