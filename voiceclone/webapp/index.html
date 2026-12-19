@@ -211,9 +211,10 @@
         <p class="g-num"><b id="gNum">0.00</b><span id="gBand">match</span></p>
       </div>
       <p class="fine" id="gScale"></p>
+      <p class="ab-hint">Listen and compare</p>
       <div class="ab">
-        <button type="button" class="ab-btn" id="playRef"><i class="dot ice"></i><span>Reference</span><em id="durRef"></em></button>
-        <button type="button" class="ab-btn" id="playClone"><i class="dot ember"></i><span>Clone</span><em id="durClone"></em></button>
+        <button type="button" class="ab-btn ice-btn" id="playRef" aria-label="Play the reference voice"><span class="ab-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="i-play" d="M8 5v14l11-7z"/><path class="i-pause" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></span><span>Reference</span><em id="durRef"></em></button>
+        <button type="button" class="ab-btn ember-btn" id="playClone" aria-label="Play the clone"><span class="ab-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="i-play" d="M8 5v14l11-7z"/><path class="i-pause" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></span><span>Clone</span><em id="durClone"></em></button>
       </div>
       <canvas id="cloneWave" height="56"></canvas>
       <ul class="facts" id="facts"></ul>

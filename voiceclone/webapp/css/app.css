@@ -322,7 +322,14 @@ textarea::placeholder { color: #66708a; }
 .g-num b { font: 540 54px/1 var(--display); letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
 .g-num span { font: 500 12px/1.6 var(--mono); letter-spacing: 0.22em; text-transform: uppercase; color: var(--ember); }
 .ab { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.ab-btn { display: flex; align-items: center; gap: 10px; padding: 14px; border-radius: 15px; border: 1px solid var(--line-strong); font-weight: 600; background: rgba(255, 255, 255, 0.02); transition: border-color 0.3s, background 0.3s, translate 0.4s var(--ease), box-shadow 0.4s; }
+.ab-btn { display: flex; align-items: center; gap: 12px; padding: 9px 14px 9px 9px; border-radius: 15px; border: 1px solid var(--line-strong); font-weight: 600; background: rgba(255, 255, 255, 0.02); transition: border-color 0.3s, background 0.3s, translate 0.4s var(--ease), box-shadow 0.4s; }
+.ab-hint { font: 500 11px/1 var(--mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); margin-bottom: -8px; }
+.ab-play { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; transition: scale 0.3s var(--ease), box-shadow 0.3s; }
+.ab-play svg { width: 16px; height: 16px; fill: currentColor; } .ab-play .i-pause { display: none; }
+.ab-btn.is-playing .ab-play .i-play { display: none; } .ab-btn.is-playing .ab-play .i-pause { display: block; }
+.ice-btn .ab-play { background: var(--ice); color: var(--on-ice); box-shadow: 0 0 22px -6px var(--ice); }
+.ember-btn .ab-play { background: var(--ember); color: var(--on-ice); box-shadow: 0 0 22px -6px var(--ember); }
+.ab-btn:hover .ab-play { scale: 1.1; }
 .ab-btn em { margin-left: auto; font: 500 12px/1 var(--mono); color: var(--muted); font-style: normal; white-space: nowrap; }
 .ab-btn:hover { translate: 0 -3px; }
 #playRef.is-playing { border-color: var(--ice); background: rgba(var(--ice-rgb), 0.1); box-shadow: 0 12px 36px -16px var(--ice); } #playClone.is-playing { border-color: var(--ember); background: rgba(var(--ember-rgb), 0.1); box-shadow: 0 12px 36px -16px var(--ember); }
