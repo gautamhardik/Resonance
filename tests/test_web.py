@@ -137,6 +137,7 @@ def test_web_ui_can_be_switched_off(monkeypatch):
 
 
 def test_models_are_preloaded_at_startup(monkeypatch):
+    pytest.importorskip("torch")                 # the watermark module needs it; the light CI set has none
     from voiceclone import watermark
     calls = []
     monkeypatch.setattr(service, "models", lambda: calls.append("models"))
