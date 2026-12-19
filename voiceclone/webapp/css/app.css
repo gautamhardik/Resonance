@@ -81,7 +81,7 @@ main, .nav { position: relative; z-index: 3; }
 .nav.is-stuck .nav-shell::after { opacity: 0.9; }
 .brand { display: flex; align-items: center; gap: 11px; text-decoration: none; margin-right: auto; white-space: nowrap; }
 /* the logo: equalizer bars (silver into lime), the name in the italic serif, a small mono tag */
-.eq-mark { width: 26px; height: 25px; flex: none; overflow: visible; }
+.eq-mark { width: 34px; height: 32px; flex: none; overflow: visible; }
 .eq-mark rect { transform-origin: center; transform-box: fill-box; animation: eq 1s ease-in-out infinite; }
 .eq-mark rect:nth-child(1) { fill: #9c9c98; animation-delay: -0.2s; } .eq-mark rect:nth-child(2) { fill: #e6e6e2; animation-delay: -0.5s; }
 .eq-mark rect:nth-child(3) { fill: #ffffff; animation-delay: -0.1s; } .eq-mark rect:nth-child(4) { fill: var(--ember); animation-delay: -0.7s; }
@@ -90,11 +90,12 @@ main, .nav { position: relative; z-index: 3; }
 .brand .eq-mark rect { animation-play-state: paused; }
 .brand:hover .eq-mark rect, .is-cloning .brand .eq-mark rect { animation-play-state: running; }
 .brand-text { display: flex; flex-direction: column; line-height: 1; }
-.logo-name { font: italic 400 25px/0.9 var(--serif); letter-spacing: 0; color: var(--text); }
-.logo-tag { font: 500 8.5px/1 var(--mono); letter-spacing: 0.32em; text-transform: uppercase; color: var(--ember); margin-top: 4px; }
+.logo-name { font: italic 400 33px/0.88 var(--serif); letter-spacing: 0; color: var(--text); }
+.logo-tag { font: 500 10px/1 var(--mono); letter-spacing: 0.3em; text-transform: uppercase; color: var(--ember); margin-top: 5px; }
 .loader-logo { display: flex; align-items: center; gap: 14px; }
-.loader-logo .eq-mark { width: 40px; height: 38px; }
-.loader-logo .logo-name { font-size: 40px; }
+.loader-logo .eq-mark { width: 54px; height: 51px; }
+.loader-logo .logo-name { font-size: 56px; }
+@media (max-width: 560px) { .eq-mark { width: 28px; height: 27px; } .logo-name { font-size: 28px; } }
 .nav nav { position: relative; display: flex; gap: 2px; padding: 4px; border-radius: 999px; }
 .nav nav a { position: relative; z-index: 1; text-decoration: none; font: 500 14.5px/1 var(--body); color: var(--muted); padding: 10px 16px; border-radius: 999px; transition: color 0.3s; }
 .nav nav a:hover, .nav nav a.is-current { color: var(--text); }

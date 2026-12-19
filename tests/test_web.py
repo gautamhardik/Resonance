@@ -44,7 +44,7 @@ def wait_for(client, job_id):
 
 def test_page_and_assets_are_served(client):
     page = client.get("/")
-    assert page.status_code == 200 and "Voice Cloning Studio" in page.text
+    assert page.status_code == 200 and "Resonance" in page.text
     for path in ["/static/css/app.css", "/static/js/main.js", "/static/js/scene.js", "/static/vendor/three/three.module.js"]:
         assert client.get(path).status_code == 200, path
 
