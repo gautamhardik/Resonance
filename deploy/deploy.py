@@ -43,7 +43,9 @@ def vercel(api_url):
                 cfg["samples"].append({"id": s, "label": label, "url": f"/static/samples/{s}_reference.mp3"})
                 cfg["pairs"].append({"id": s, "label": label, "real": f"/static/samples/{s}_real.mp3", "clone": f"/static/samples/{s}_chatterbox.mp3"})
         (out / "static" / "showcase.json").write_text(json.dumps(cfg, indent=1), encoding="utf-8")
-    (out / "vercel.json").write_text('{\n  "cleanUrls": true,\n  "headers": [{"source": "/static/(.*)", "headers": [{"key": "Cache-Control", "value": "public, max-age=3600"}]}]\n}\n', encoding="utf-8")
+    cache = [{"key": "Cache-Control", "value": "public, max-age=3600"}]
+    settings = {"cleanUrls": True, "headers": [{"source": "/static/(.*)", "headers": cache}]}
+    (out / "vercel.json").write_text(json.dumps(settings, indent=2) + "\n", encoding="utf-8")
     return out
 
 
