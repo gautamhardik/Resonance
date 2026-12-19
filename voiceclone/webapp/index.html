@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Voice Cloning Studio</title>
+<title>Resonance · Voice cloning studio</title>
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
 <meta name="description" content="Clone a voice from a few seconds of speech, with consent checks and an inaudible AI watermark.">
 <meta name="theme-color" content="#05060a">
 <!-- Address of the model server when the page is hosted elsewhere (empty: this server). -->
@@ -21,16 +22,16 @@
 <div class="spot" id="spot" aria-hidden="true"></div>
 
 <div id="loader" role="status" aria-label="Loading">
-  <div class="loader-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="loader-logo"><svg class="eq-mark" viewBox="0 0 44 42" aria-hidden="true"><rect x="0" y="9" width="5" height="24" rx="2.5"/><rect x="9" y="4" width="5" height="34" rx="2.5"/><rect x="18" y="0" width="5" height="42" rx="2.5"/><rect x="27" y="4" width="5" height="34" rx="2.5"/><rect x="36" y="9" width="5" height="24" rx="2.5"/></svg><span class="logo-name">Resonance</span></div>
   <b id="loadPct">0</b>
   <p>Warming up the stage</p>
 </div>
 
 <header class="nav" id="nav">
   <div class="nav-shell">
-    <a class="brand" href="#hero" aria-label="Voice Cloning Studio, back to top">
-      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-      <span>Voice Cloning Studio</span>
+    <a class="brand" href="#hero" aria-label="Resonance, voice clone studio, back to top">
+      <svg class="eq-mark" viewBox="0 0 44 42" aria-hidden="true"><rect x="0" y="9" width="5" height="24" rx="2.5"/><rect x="9" y="4" width="5" height="34" rx="2.5"/><rect x="18" y="0" width="5" height="42" rx="2.5"/><rect x="27" y="4" width="5" height="34" rx="2.5"/><rect x="36" y="9" width="5" height="24" rx="2.5"/></svg>
+      <span class="brand-text"><span class="logo-name">Resonance</span><span class="logo-tag">Voice · Clone · Studio</span></span>
     </a>
     <nav id="navLinks" aria-label="Sections">
       <i class="nav-pill" aria-hidden="true"></i>
@@ -362,7 +363,7 @@
     </article>
   </div>
   <footer class="foot">
-    <p class="wordmark" aria-hidden="true">Voice Cloning Studio</p>
+    <p class="wordmark" aria-hidden="true">Resonance</p>
     <div class="foot-row">
       <p>Tinkering Lab Winter Projects 2026 · Hardik Gautam</p>
       <p>Cloning: <a id="licenseLink" href="https://github.com/resemble-ai/chatterbox/blob/master/LICENSE" target="_blank" rel="noopener">Chatterbox</a> (Resemble AI, MIT) · Watermark: AudioSeal (Meta, MIT) · Similarity: SpeechBrain ECAPA · Voices: CMU ARCTIC · 3D: Three.js (MIT)</p>

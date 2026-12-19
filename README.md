@@ -1,4 +1,4 @@
-# Voice Cloning & Speech Synthesis Studio
+# Resonance: voice cloning and speech synthesis studio
 
 Give it a few seconds of someone's voice and any text, and it speaks the text in that voice.
 This project compares open-source zero-shot voice-cloning models on four CMU ARCTIC speakers,

@@ -257,7 +257,7 @@ async function startClone() {
   else form.append("reference", state.ref.blob, state.ref.fileName || "reference.wav");
   if (state.consentBlob && state.challenge) { form.append("consent_recording", state.consentBlob, "consent.wav"); form.append("challenge_id", state.challenge); }
   stopPlayback(); showError("");
-  state.busy = true; state.result = null; $("#result").hidden = true;
+  state.busy = true; root.classList.add("is-cloning"); state.result = null; $("#result").hidden = true;
   $("#console").inert = true; $("#console").style.opacity = 0.55;
   $("#hudProgress").hidden = false; setProgress(0, "Sending the voice sample");
   scene.setProgress(0); refreshMode(); updateLayout();
@@ -286,7 +286,7 @@ async function startClone() {
     showError(e.message);
   } finally {
     clearInterval(clock);
-    state.busy = false; $("#console").inert = false; $("#console").style.opacity = "";
+    state.busy = false; root.classList.remove("is-cloning"); $("#console").inert = false; $("#console").style.opacity = "";
     $("#hudProgress").hidden = true; refreshMode(); updateLayout();
   }
 }
@@ -310,7 +310,7 @@ function setProgress(p, message) {
 let spectro = null;
 function finishClone(r, quiet = false) {
   r.audio_url = remote(r.audio_url);
-  state.result = r; state.busy = false;
+  state.result = r; state.busy = false; root.classList.remove("is-cloning");
   if (!quiet) scene.flash();
   refreshMode();
   $("#result").hidden = false;
